@@ -1,5 +1,7 @@
 /**
- * MV3 service worker：图标点击开内部页、alarms 定时刷新、badge 与预警通知。
+ * MV3 service worker：alarms 定时刷新、badge 与预警通知。
+ * alarms / notifications 为可选权限：未授权时对应 API 不可用，这里全部守卫，
+ * badge 与手动刷新不依赖它们。
  */
 import type { BillingSnapshot } from '../lib/cloudflare/types';
 import { collectAlerts } from '../lib/alerts';
@@ -15,10 +17,11 @@ export default defineBackground(() => {
   };
 
   // 工具栏图标点击由 action popup 承接（macOS 菜单栏面板对齐）；通知点击 → 打开完整面板
-  chrome.notifications.onClicked.addListener(openDashboard);
+  chrome.notifications?.onClicked.addListener(openDashboard);
 
-  /** 按 settings 重建 alarm（间隔变更时自动生效）。 */
+  /** 按 settings 重建 alarm（间隔变更时自动生效）。未授权 alarms 时静默跳过。 */
   async function ensureAlarm(): Promise<void> {
+    if (!chrome.alarms) return;
     const settings = await getSettings();
     const existing = await chrome.alarms.get(ALARM_NAME);
     if (existing && existing.periodInMinutes === settings.refreshIntervalMinutes) return;
@@ -28,10 +31,17 @@ export default defineBackground(() => {
   chrome.runtime.onInstalled.addListener(() => void ensureAlarm());
   chrome.runtime.onStartup.addListener(() => void ensureAlarm());
 
-  chrome.alarms.onAlarm.addListener((alarm) => {
+  chrome.alarms?.onAlarm.addListener((alarm) => {
     if (alarm.name !== ALARM_NAME) return;
     void refreshAll({ reason: 'alarm' }).catch((e) => console.warn('[CFBH] 定时刷新失败', e));
   });
+
+  // 用户通过 popup/内部页授权后：补建 alarm 并刷新 badge
+  chrome.permissions.onAdded.addListener(() => {
+    void ensureAlarm();
+    void updateBadgeFromStorage();
+  });
+  chrome.permissions.onRemoved.addListener(() => void updateBadgeFromStorage());
 
   // dashboard 手动刷新后让 background 重算 badge；content panel 请求打开内部页
   chrome.runtime.onMessage.addListener((message) => {

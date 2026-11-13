@@ -5,6 +5,7 @@ import { Badge, Banner, Button, Dialog, SensitiveInput } from '@cloudflare/kumo'
 import { ArrowSquareOutIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import type { AccountProfile } from '../../../lib/cloudflare/types';
 import { tokenTemplateURL } from '../../../lib/cloudflare/token-url';
+import { requestProPermissions } from '../../../lib/permissions';
 import type { PageShared } from './shared';
 
 export function AccountsPage({ state, actions, errors, refreshing, lang, t }: PageShared): ReactNode {
@@ -172,7 +173,16 @@ export function AccountsPage({ state, actions, errors, refreshing, lang, t }: Pa
           <SensitiveInput placeholder={t('acTokenPlaceholder')} value={token} onChange={(e) => { setToken((e.target as HTMLInputElement).value); setDiscovered(null); }} />
 
           <div className="cfbh-toolbar" style={{ marginTop: 10 }}>
-            <Button variant="primary" loading={busy} disabled={!token.trim()} onClick={() => void runDiscover()}>
+            <Button
+              variant="primary"
+              loading={busy}
+              disabled={!token.trim()}
+              onClick={() => {
+                // 添加账户需要访问 api.cloudflare.com：顺带申请可选权限（不阻塞流程）
+                void requestProPermissions();
+                void runDiscover();
+              }}
+            >
               {busy && !discovered ? t('acDiscovering') : t('acDiscover')}
             </Button>
           </div>

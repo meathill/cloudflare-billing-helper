@@ -20,6 +20,7 @@ import {
   saveAccountSnapshot,
   setSelectedAccount,
 } from '../../lib/store';
+import { hasProPermissions, requestProPermissions } from '../../lib/permissions';
 
 function notifyBadge(): void {
   try {
@@ -38,6 +39,9 @@ export function App(): ReactNode {
   const [paused, setPaused] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // null = 检测中；false = 未授权可选权限（显示开启卡片）
+  const [proEnabled, setProEnabled] = useState<boolean | null>(null);
+  const [enableDenied, setEnableDenied] = useState(false);
 
   const reload = useCallback(async (): Promise<void> => {
     const [list, current, retryStates] = await Promise.all([getAccounts(), getSelectedAccount(), getRetryStates()]);
@@ -51,6 +55,7 @@ export function App(): ReactNode {
 
   useEffect(() => {
     void reload();
+    void hasProPermissions().then(setProEnabled);
   }, [reload]);
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -75,6 +80,13 @@ export function App(): ReactNode {
   const openDashboard = (hash = ''): void => {
     void chrome.tabs.create({ url: `${chrome.runtime.getURL('dashboard.html')}${hash}` });
     window.close();
+  };
+
+  /** 申请可选权限（必须在点击回调里直接调用，前面不能有 await）。 */
+  const enablePro = async (): Promise<void> => {
+    const granted = await requestProPermissions();
+    setProEnabled(granted);
+    setEnableDenied(!granted);
   };
 
   const account = accounts.find((a) => a.id === selected) ?? null;
@@ -104,6 +116,19 @@ export function App(): ReactNode {
             <option key={a.id} value={a.id}>{a.name}</option>
           ))}
         </select>
+      )}
+
+      {/* 可选权限：仅用户主动点击才申请（alarms / notifications / api.cloudflare.com） */}
+      {proEnabled === false && (
+        <div className="optin">
+          <div className="optin-title">{t('popEnableTitle')}</div>
+          <div className="optin-hint">{t('popEnableHint')}</div>
+          {enableDenied ? (
+            <div className="hint-warn">{t('popEnableDenied')}</div>
+          ) : (
+            <button className="btn-primary" onClick={() => void enablePro()}>{t('popEnableBtn')}</button>
+          )}
+        </div>
       )}
 
       {!loaded ? (

@@ -277,13 +277,13 @@ Add free-quota tracking, exhaustion forecasting, cost projection and per-applica
 Stores cached breakdown query results (10 minutes), daily usage and cost snapshots, user settings, budgets and — only if the user opts in — a Cloudflare API token locally in chrome.storage. Snapshots are kept for all billing periods and pruned only if they exceed a 4MB size cap. This powers the per-product daily trend lines and makes repeated lookups instant. No data leaves the browser.
 ```
 
-**`alarms`**
+**`alarms`** (optional permission — declared in `optional_permissions`, requested at runtime only when the user clicks "Enable" in the toolbar popup or turns on notifications; declining keeps the extension fully usable with manual refresh)
 
 ```
 Wakes the extension's own service worker on a schedule (default hourly, user-adjustable from 15 minutes to 4 hours) to refresh the saved accounts' billing data via Cloudflare's official API and update the toolbar badge. The alarm never runs code on web pages and can be paused by removing all accounts.
 ```
 
-**`notifications`**
+**`notifications`** (optional permission — requested at runtime only when the user enables alert notifications; declining means alerts appear only on the toolbar badge and in the dashboard)
 
 ```
 Shows a local notification when a free quota is projected to run out during the current billing cycle, when it is exhausted, or when a user-defined budget threshold (80% / 100% / forecast overrun) is crossed. Notifications are generated locally, deduplicated to at most one per account, billing cycle, product and severity, and can be turned off in the dashboard at any time.
@@ -295,7 +295,7 @@ Shows a local notification when a free quota is projected to run out during the 
 The content script injects the panel only on Cloudflare dashboard pages under /billing. It reads the billable-usage table the page already renders and calls the dashboard's own GraphQL/REST endpoints using the user's existing session. No other sites are accessed and no external servers are contacted.
 ```
 
-**Host permission `https://api.cloudflare.com/*`**
+**Host permission `https://api.cloudflare.com/*`** (optional host permission — declared in `optional_host_permissions`, requested at runtime only when the user adds an API token)
 
 ```
 Used only by the optional Pro dashboard and its scheduled background refresh. After the user creates and pastes a Cloudflare API token, the extension calls Cloudflare's official client API (accounts list, billable usage, subscriptions) with that token to provide multi-account tracking. Requests go exclusively to api.cloudflare.com; the token is stored locally and is never sent anywhere else. Without a token this permission is unused.

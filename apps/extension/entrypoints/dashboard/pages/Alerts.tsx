@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Button, Input, Select, Switch } from '@cloudflare/kumo';
 import { TrashIcon } from '@phosphor-icons/react';
 import { budgetKey, type BudgetEntry } from '../../../lib/store';
+import { requestProPermissions } from '../../../lib/permissions';
 import type { PageShared } from './shared';
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CNY', 'JPY', 'CAD', 'AUD'];
@@ -34,7 +35,21 @@ export function AlertsPage({ state, actions, lang, t }: PageShared): ReactNode {
 
       <div className="cfbh-section" style={{ display: 'grid', gap: 12, maxWidth: 520 }}>
         <Switch label={t('alQuotaToggle')} labelTooltip={t('alQuotaHint')} checked={state.settings.quotaAlertsEnabled} onCheckedChange={(checked) => void actions.patchSettings({ quotaAlertsEnabled: checked === true })} />
-        <Switch label={t('alNotifyToggle')} labelTooltip={t('alNotifyHint')} checked={state.settings.notificationsEnabled} onCheckedChange={(checked) => void actions.patchSettings({ notificationsEnabled: checked === true })} />
+        <Switch
+          label={t('alNotifyToggle')}
+          labelTooltip={t('alNotifyHint')}
+          checked={state.settings.notificationsEnabled}
+          onCheckedChange={(checked) => {
+            void (async () => {
+              // 打开通知前申请可选权限（notifications/alarms/api host）
+              if (checked === true) {
+                const granted = await requestProPermissions();
+                if (!granted) return;
+              }
+              await actions.patchSettings({ notificationsEnabled: checked === true });
+            })();
+          }}
+        />
       </div>
 
       <div className="cfbh-section">

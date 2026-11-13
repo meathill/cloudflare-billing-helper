@@ -134,9 +134,9 @@ export async function refreshAll(options: RefreshOptions): Promise<RefreshResult
   return results;
 }
 
-/** 发送预警通知（每账户×账期×产品/币种×级别一次）。 */
+/** 发送预警通知（每账户×账期×产品/币种×级别一次）。未授权 notifications 时静默跳过。 */
 export async function deliverNotifications(summary: ReturnType<typeof collectAlerts>, notificationsEnabled: boolean, quotaAlertsEnabled: boolean): Promise<void> {
-  if (!notificationsEnabled) return;
+  if (!notificationsEnabled || !chrome.notifications) return;
   const lang = uiLang();
   const icon = notificationIconUrl();
   const send = async (id: string, title: string, message: string): Promise<void> => {

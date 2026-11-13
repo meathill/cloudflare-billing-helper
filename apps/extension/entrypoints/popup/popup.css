@@ -210,3 +210,24 @@ body {
   font-size: 0.875rem;
   padding: 14px 0 6px;
 }
+
+/* 可选权限开启卡片 */
+.cfbh-popup .optin {
+  border: 1px solid var(--cfbh-border);
+  background: var(--cfbh-bg-2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cfbh-popup .optin-title {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.cfbh-popup .optin-hint {
+  color: var(--cfbh-text-2);
+  font-size: 0.8125rem;
+}
