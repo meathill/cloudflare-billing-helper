@@ -1,0 +1,212 @@
+/* 工具栏弹窗（仿 macOS 菜单栏面板）。独立轻量样式，不引 Kumo。 */
+
+:root {
+  --cfbh-bg: #ffffff;
+  --cfbh-bg-2: #f7f8fa;
+  --cfbh-border: #e4e7ec;
+  --cfbh-text: #1f2429;
+  --cfbh-text-2: #6b7280;
+  --cfbh-track: #eceef1;
+  --cfbh-accent: #f6821f;
+  --cfbh-primary: #2563eb;
+  --cfbh-ok: #16a34a;
+  --cfbh-warn: #d97706;
+  --cfbh-danger: #dc2626;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cfbh-bg: #1b1c1f;
+    --cfbh-bg-2: #242629;
+    --cfbh-border: #33363b;
+    --cfbh-text: #e8eaed;
+    --cfbh-text-2: #9aa0a6;
+    --cfbh-track: #2d3034;
+    --cfbh-primary: #3b82f6;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  width: 384px;
+  font-size: 1rem;
+  background: var(--cfbh-bg);
+  color: var(--cfbh-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  line-height: 1.5;
+}
+
+.cfbh-popup {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 16px;
+  gap: 10px;
+}
+
+.cfbh-popup .header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cfbh-popup .title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.cfbh-popup .select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--cfbh-border);
+  border-radius: 8px;
+  background: var(--cfbh-bg);
+  color: var(--cfbh-text);
+  font-size: 0.875rem;
+}
+
+.cfbh-popup .cost {
+  background: var(--cfbh-bg-2);
+  border: 1px solid var(--cfbh-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.cfbh-popup .cost .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.cfbh-popup .cost .label {
+  color: var(--cfbh-text-2);
+  font-size: 0.8125rem;
+}
+
+.cfbh-popup .cost .big {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cfbh-popup .cost .forecast {
+  font-variant-numeric: tabular-nums;
+}
+
+.cfbh-popup .currency-sep {
+  border: none;
+  border-top: 1px dashed var(--cfbh-border);
+  margin: 8px 0;
+}
+
+.cfbh-popup .alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cfbh-popup .alerts-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--cfbh-danger);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cfbh-popup .alert-chip {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid color-mix(in srgb, var(--cfbh-danger) 35%, var(--cfbh-border));
+  background: color-mix(in srgb, var(--cfbh-danger) 7%, transparent);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.875rem;
+}
+
+.cfbh-popup .alert-chip em {
+  font-style: normal;
+  color: var(--cfbh-danger);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cfbh-popup .all-good {
+  color: var(--cfbh-ok);
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cfbh-popup .hint {
+  color: var(--cfbh-text-2);
+  font-size: 0.875rem;
+}
+
+.cfbh-popup .hint-warn {
+  color: var(--cfbh-warn);
+  font-size: 0.875rem;
+}
+
+.cfbh-popup .footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--cfbh-border);
+  padding-top: 10px;
+  margin-top: 2px;
+}
+
+.cfbh-popup .meta {
+  color: var(--cfbh-text-2);
+  font-size: 0.75rem;
+}
+
+.cfbh-popup .btn {
+  border: 1px solid var(--cfbh-border);
+  background: var(--cfbh-bg);
+  color: var(--cfbh-text);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.cfbh-popup .btn:hover {
+  background: var(--cfbh-bg-2);
+}
+
+.cfbh-popup .btn-primary {
+  border: none;
+  background: var(--cfbh-primary);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 9px 12px;
+  width: 100%;
+}
+
+.cfbh-popup .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.cfbh-popup .btn-icon {
+  border: 1px solid var(--cfbh-border);
+  background: var(--cfbh-bg);
+  color: var(--cfbh-text);
+  border-radius: 8px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.cfbh-popup .empty {
+  text-align: center;
+  color: var(--cfbh-text-2);
+  font-size: 0.875rem;
+  padding: 14px 0 6px;
+}

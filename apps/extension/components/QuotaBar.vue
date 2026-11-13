@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatPct } from '../../../lib/format';
+import { formatPct } from '../lib/format';
 
 const props = defineProps<{
   pct: number | undefined;

@@ -1,4 +1,6 @@
-# Microsoft Edge Add-ons Listing（v0.2.0）
+# Microsoft Edge Add-ons Listing（v0.3.0）
+
+> v0.2.0 已于 2026-11-06 提交审核（见文末提交记录）；本文件已更新为 **v0.3.0** 的下一轮提交文案。
 
 > 本文件是提交 Microsoft Edge Add-ons（Partner Center）时可直接复制粘贴的完整文案与表单答案。
 > 表单结构与字段规格依据官方文档 [Publish a Microsoft Edge extension](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension)（2026-05 更新版）。
@@ -43,7 +45,7 @@
 ### Single Purpose Description
 
 ```
-Add free-quota tracking, exhaustion forecasting, cost projection and per-application usage attribution to the Cloudflare Billable Usage page.
+Add free-quota tracking, exhaustion forecasting, cost projection and per-application usage attribution to the Cloudflare Billable Usage page, with an optional token-based dashboard providing the same tracking across multiple accounts.
 ```
 
 ### Permission justification
@@ -51,13 +53,31 @@ Add free-quota tracking, exhaustion forecasting, cost projection and per-applica
 **`storage`**
 
 ```
-Stores cached breakdown query results (10 minutes) and daily usage and cost snapshots locally in chrome.storage. The snapshots are kept for all billing periods and are pruned only if they exceed a 4MB size cap. This powers the per-product daily trend lines and makes repeated lookups instant. No data leaves the browser.
+Stores cached breakdown query results (10 minutes), daily usage and cost snapshots, user settings, budgets and — only if the user opts in — a Cloudflare API token locally in browser storage. Snapshots are kept for all billing periods and pruned only if they exceed a 4MB size cap. This powers the per-product daily trend lines and makes repeated lookups instant. No data leaves the browser.
+```
+
+**`alarms`**
+
+```
+Wakes the extension's own service worker on a schedule (default hourly, user-adjustable from 15 minutes to 4 hours) to refresh the saved accounts' billing data via Cloudflare's official API and update the toolbar badge. The alarm never runs code on web pages and can be paused by removing all accounts.
+```
+
+**`notifications`**
+
+```
+Shows a local notification when a free quota is projected to run out during the current billing cycle, when it is exhausted, or when a user-defined budget threshold (80% / 100% / forecast overrun) is crossed. Notifications are generated locally, deduplicated to at most one per account, billing cycle, product and severity, and can be turned off in the dashboard at any time.
 ```
 
 **Host permission `https://dash.cloudflare.com/*`**
 
 ```
 The content script injects the panel only on Cloudflare dashboard pages under /billing. It reads the billable-usage table the page already renders and calls the dashboard's own GraphQL/REST endpoints using the user's existing session. No other sites are accessed and no external servers are contacted.
+```
+
+**Host permission `https://api.cloudflare.com/*`**
+
+```
+Used only by the optional Pro dashboard and its scheduled background refresh. After the user creates and pastes a Cloudflare API token, the extension calls Cloudflare's official client API (accounts list, billable usage, subscriptions) with that token to provide multi-account tracking. Requests go exclusively to api.cloudflare.com; the token is stored locally and is never sent anywhere else. Without a token this permission is unused.
 ```
 
 ### Are you using remote code?
@@ -69,7 +89,7 @@ The content script injects the panel only on Cloudflare dashboard pages under /b
 - **What user data do you plan to collect from users now or in the future?**：不勾选任何数据类型。
 - **I certify that the following disclosures are true**：全部勾选。
 
-理由（与 Chrome 渠道口径一致）：账单与用量数据仅在浏览器内计算与展示，本地缓存不构成收集；除 dash.cloudflare.com 自身接口外无任何对外网络请求；无遥测、无账号系统、无广告。若审核人员追问「读取账单是否属于金融信息收集」，按其口径补充说明：扩展未将任何数据传出设备，数据仅在本地渲染，符合「不收集」定义。
+理由（与 Chrome 渠道口径一致）：账单与用量数据仅在浏览器内计算与展示，本地缓存不构成收集；除 dash.cloudflare.com 自身接口外，可选高级版仅访问官方 api.cloudflare.com；API 令牌（如用户选择添加）仅保存在本机浏览器存储、仅用于调用 api.cloudflare.com、移除账户即删除；无遥测、无账号系统、无广告。若审核人员追问「读取账单是否属于金融信息收集」，按其口径补充说明：扩展未将任何数据传出设备，数据仅在本地渲染，符合「不收集」定义。
 
 ### Privacy policy
 
@@ -90,6 +110,12 @@ https://meathill.com/cloudflare-billing-helper#privacy
 Cloudflare Billing Helper turns the dashboard's Billable Usage page into a quota cockpit.
 
 See free-tier headroom, when each product will run out, how much it will cost, and which Worker or namespace is driving the number — without creating an API token.
+
+WHAT'S NEW IN 0.3.0
+
+• A toolbar popup + a full "Pro" dashboard — the toolbar icon opens a compact panel (current cost, cycle-end forecast, top quota alerts, refresh); the "Open dashboard" button or the Pro button on the billable-usage page leads to the in-extension dashboard built with Cloudflare's own open-source design system (Kumo).
+• Multi-account with API tokens — paste a Cloudflare API token once, discover and import all of your accounts, switch between them, and get the same cost overview as the macOS app: fixed subscriptions, per-currency totals and cycle-end forecasts.
+• Background refresh & toolbar alerts — accounts are checked on a schedule (default hourly, adjustable), the toolbar icon shows an alert count, and a local notification fires when a free quota is about to run out or a budget threshold (80% / 100% / forecast) is crossed.
 
 WHAT'S NEW IN 0.2.0
 
@@ -114,9 +140,13 @@ Expand a product row to attribute usage to individual Workers, KV namespaces, D1
 • A trend line for every product
 Each row carries a compact daily-usage sparkline built from snapshots stored on your device, so a product that suddenly doubles or halves is visible at a glance; those days are marked with a red dot. A cost composition bar shows where the money goes.
 
+• Pro dashboard (optional)
+Accounts, budgets and quota alerts, cost summaries with fixed-subscription proration, and the same free-quota projections as the on-page panel — powered by Cloudflare's official API with a token you create, refreshed on a schedule even when no Cloudflare tab is open.
+
 HOW IT WORKS
 
-The extension runs only on dash.cloudflare.com pages under /billing. It reads the same data the dashboard already displays and calls the dashboard's own endpoints using your existing browser session. No API token is required, and everything is computed locally in your browser.
+The on-page panel runs only on dash.cloudflare.com pages under /billing. It reads the same data the dashboard already displays and calls the dashboard's own endpoints using your existing browser session. No API token is required, and everything is computed locally in your browser.
+The Pro dashboard instead uses Cloudflare's official client API (api.cloudflare.com) with an API token you create and store locally — that is what enables background refresh, notifications and multi-account support.
 
 REQUIREMENTS
 
@@ -127,7 +157,8 @@ PRIVACY
 
 • No telemetry, no analytics, no third-party scripts.
 • Nothing is uploaded: cached query results and daily usage and cost snapshots stay in browser storage on your device.
-• The only network requests are to dash.cloudflare.com.
+• The on-page panel only talks to dash.cloudflare.com; the optional Pro dashboard only talks to the official api.cloudflare.com.
+• If you add an API token, it is stored only in your browser's local extension storage and is deleted as soon as you remove the account.
 
 NOTES
 
@@ -161,6 +192,12 @@ cloudflare, billing, quota, workers, free tier, usage tracker, cost forecast
 
 在页面上直接看到：每个产品还剩多少免费额度、什么时候会耗尽、本周期预计花多少钱，以及花费到底来自哪个 Worker / namespace——无需创建 API Token。
 
+0.3.0 新增内容
+
+• 工具栏弹窗 + 完整「高级版」面板——点工具栏图标弹出紧凑面板（当前费用、账期结束预计、前 3 条额度预警、一键刷新）；「打开完整面板」按钮或账单页面板上的「高级版」按钮，进入用 Cloudflare 官方开源设计系统（Kumo）构建的扩展内页面。
+• API 令牌多账户——粘贴一次 Cloudflare API 令牌，即可发现并导入全部账户、随时切换，获得与 macOS 应用一致的费用概览：固定订阅、多币种汇总、账期结束预测。
+• 后台定时刷新与工具栏警报——按设定间隔自动检查各账户，工具栏图标显示预警数量；免费额度即将耗尽或预算达到 80% / 100% / 预测超额时发送本地通知。
+
 0.2.0 更新内容
 
 • 每个产品行内嵌一条每日用量趋势线——基于扩展每天自存的快照，鼠标悬停可看最近一天的具体数值。
@@ -184,9 +221,13 @@ cloudflare, billing, quota, workers, free tier, usage tracker, cost forecast
 • 每个产品都有趋势线
 每行内嵌一条每日用量迷你折线（基于扩展每天自存的本机快照），哪个产品突然翻倍或腰斩一眼就能看到，这些天会标上红点；费用构成条形图则显示钱花在了哪里。
 
+• 高级版面板（可选）
+账户管理、预算与额度预警、含固定订阅分摊的多币种费用汇总，以及与页内面板一致的免费额度投影——全部由你创建的 API 令牌通过 Cloudflare 官方 API 驱动，即使没有打开任何 Cloudflare 标签页也会按计划自动刷新。
+
 工作原理
 
-扩展只在 dash.cloudflare.com 的 /billing 页面运行。它读取账单页面已展示的数据，并复用你当前的浏览器登录态调用 Dashboard 自身接口，不需要 API Token，所有计算都在浏览器本地完成。
+页内面板只在 dash.cloudflare.com 的 /billing 页面运行。它读取账单页面已展示的数据，并复用你当前的浏览器登录态调用 Dashboard 自身接口，不需要 API Token，所有计算都在浏览器本地完成。
+「高级版」面板改用 Cloudflare 官方 client API（api.cloudflare.com）+ 你创建并保存在本机的 API 令牌——这正是后台定时刷新、通知与多账户能力的基础。
 
 使用条件
 
@@ -197,7 +238,8 @@ cloudflare, billing, quota, workers, free tier, usage tracker, cost forecast
 
 • 无遥测、无统计、无第三方脚本。
 • 不上传任何数据：查询缓存与每日用量、费用快照保存在本机浏览器存储中。
-• 仅访问 dash.cloudflare.com。
+• 页内面板仅访问 dash.cloudflare.com；可选的高级版面板仅访问官方 api.cloudflare.com。
+• 如添加 API 令牌，令牌仅保存在浏览器本地的扩展存储中，移除账户即随之删除。
 
 说明
 
@@ -225,11 +267,11 @@ Cloudflare, 账单, 额度, Workers, 免费额度, 费用预估, 用量追踪
 ```
 This extension enhances the Cloudflare dashboard's Billable Usage page (https://dash.cloudflare.com) for users with a Workers Paid plan.
 
-To test: open https://dash.cloudflare.com/<your-account>/billing and sign in with any Cloudflare account that has the Workers Paid plan. The panel is injected below the spend summary and follows the billing-period switcher.
+To test: open https://dash.cloudflare.com/<your-account>/billing and sign in with any Cloudflare account that has the Workers Paid plan. The panel is injected below the spend summary and follows the billing-period switcher. Clicking the toolbar icon opens a compact popup (account picker, current cost, top quota alerts, refresh); the "Open dashboard" button (or the "Pro" button on the on-page panel) opens the extension's own dashboard page.
 
-- The extension only runs on dash.cloudflare.com pages under /billing.
-- It calls the dashboard's own endpoints with the user's existing browser session; no API token is required.
-- No remote code, no telemetry, no external servers. All data stays in browser storage on the device.
+- The on-page panel only runs on dash.cloudflare.com pages under /billing and calls the dashboard's own endpoints with the user's existing browser session; no API token is required.
+- The optional dashboard uses Cloudflare's official API (api.cloudflare.com) with a token the user creates and stores locally; it powers background refresh (chrome.alarms), the toolbar badge and local notifications (chrome.notifications), all deduplicated per account / billing cycle / product / severity.
+- No remote code, no telemetry, no external servers. All data (including the optional API token) stays in browser storage on the device.
 - The built-in "self-check" reports any unavailable dashboard datasets.
 ```
 
@@ -246,6 +288,8 @@ To test: open https://dash.cloudflare.com/<your-account>/billing and sign in wit
 
 | 日期 | 事项 | 结果 |
 | --- | --- | --- |
+| 待提交 | 提交 v0.3.0（新增高级版内部页、alarms / notifications / api.cloudflare.com 权限，见上方 justification）| 待填 |
+| 2026-11-06 | 提交 v0.2.0 至 Edge Add-ons 审核 | 待填：Submission ID / 状态 |
 | 2026-11-06 | 提交 v0.2.0 至 Edge Add-ons 审核 | 待填：Submission ID / 状态 |
 
 > 发下一版时：`pnpm version:extension` → `pnpm build` → `pnpm zip` → 更新描述开头的更新说明与本文档 → Partner Center 上传新 zip 提交审核。

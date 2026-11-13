@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { detectAnomalies } from '../../../lib/trend';
-import type { TrendPoint } from '../../../lib/trend';
-import { formatQty } from '../../../lib/format';
+import { detectAnomalies } from '../lib/trend';
+import type { TrendPoint } from '../lib/trend';
+import { formatQty } from '../lib/format';
 
 /**
  * 单产品每日用量迷你折线（表格内嵌）：无坐标轴，只表达形状与异动。

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Layout
-- `apps/extension`: WXT + Vue browser extension (content panel on the Cloudflare billing page).
+- `apps/extension`: WXT browser extension. Content panel (Vue) on the Cloudflare billing page; "Pro" dashboard (`entrypoints/dashboard`, React + `@cloudflare/kumo`) and background service worker (`entrypoints/background.ts`) for token-based multi-account, alarms refresh, badge and notifications. Clicking the toolbar icon opens the dashboard.
 - `apps/macos`: SwiftUI menu bar app; billing logic lives in the `Packages/BillingCore` Swift package.
 - `packages/billing-spec/catalog.json`: shared product catalog (free allowances, units, kinds, catalog prices) used by both apps.
 
@@ -12,5 +12,5 @@
 - `pnpm build:extension` bumps the extension patch version; avoid running it just to verify.
 
 ## Free-quota projections
-- Extension: `lib/math.ts` projects cumulative products from the recent daily growth between local snapshots (`recentDailyRate`, 7-day window), falling back to the cycle average.
+- Extension: `lib/math.ts` projects cumulative products from the recent daily growth between local snapshots (`recentDailyRate`, 7-day window), falling back to the cycle average. Token accounts use `lib/quota.ts` (port of BillingCore's `UsageQuotaBuilder`) over the structured `/billable-usage` feed via `lib/cloudflare/service.ts`.
 - macOS: `UsageQuotaBuilder` (BillingCore) uses `ConsumedQuantity` / `CumulatedPricingQuantity` from `/billable-usage`, with the same 7-day recent rate.

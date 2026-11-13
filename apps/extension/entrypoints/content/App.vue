@@ -107,6 +107,16 @@ function refresh(): void {
   parseNow();
 }
 
+/** 打开「高级版」内部页（多账户、预算预警、后台刷新等完整功能）。content script 无 tabs 权限，交给 background 开页。 */
+function openDashboard(): void {
+  try {
+    chrome.runtime.sendMessage('cfbh:open-dashboard');
+  } catch {
+    // SW 未响应时兜底（dashboard.html 未在 WAR 中，可能被拦，正常路径不走这里）
+    window.open(chrome.runtime.getURL('dashboard.html'), '_blank');
+  }
+}
+
 const warnings = computed<DisplayRow[]>(() => {
   if (!pageData.value) return [];
   const rows = tableRef.value?.rows ?? [];
@@ -195,6 +205,7 @@ async function runCheck(): Promise<void> {
           <button v-if="isDev && hasCaptures" class="btn" @click="copyDebug">
             {{ copied ? t('copied') : t('copyDebug') }}
           </button>
+          <button class="btn pro" @click="openDashboard">{{ t('dashboardLink') }}</button>
           <button class="btn" @click="refresh">{{ t('refresh') }}</button>
         </div>
       </div>
@@ -342,6 +353,11 @@ async function runCheck(): Promise<void> {
 }
 .btn:hover {
   background: var(--cfbh-bg-2);
+}
+.btn.pro {
+  border-color: color-mix(in srgb, var(--cfbh-accent) 55%, var(--cfbh-border));
+  color: var(--cfbh-accent);
+  font-weight: 600;
 }
 .waiting {
   color: var(--cfbh-text-2);

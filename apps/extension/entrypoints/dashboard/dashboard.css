@@ -1,0 +1,211 @@
+/* dashboard 内部页布局（组件样式由 Kumo 提供，这里只管排版） */
+
+/*
+ * 暗色模式由 main.tsx 按 <html data-mode="dark|light"> 驱动（Kumo 约定，
+ * 跟随系统偏好）；Kumo 自带 [data-mode=dark] { color-scheme: dark } 与全部
+ * 暗色 token 覆盖，这里不写死任何配色。基准字号 1rem = 16px。
+ */
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  font-size: 1rem;
+  background: var(--color-kumo-canvas, #f4f5f6);
+  color: var(--text-color-kumo-default, #1f2429);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Sidebar.Provider 的包装容器：定高视口（侧栏 h-full 依赖父级确定高度），main 内部滚动 */
+.cfbh-shell {
+  height: 100vh;
+}
+
+.cfbh-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 24px 32px 56px;
+}
+
+.cfbh-page-title {
+  font-size: 1.375rem;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.cfbh-page-sub {
+  color: var(--text-color-kumo-subtle, #6b7280);
+  font-size: 0.9375rem;
+  margin: 0 0 16px;
+}
+
+.cfbh-section {
+  margin-top: 24px;
+}
+
+.cfbh-section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-color-kumo-subtle, #6b7280);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 10px;
+}
+
+.cfbh-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.cfbh-select {
+  width: 230px;
+}
+
+.cfbh-select-sm {
+  width: 150px;
+}
+
+.cfbh-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.cfbh-card {
+  border: 1px solid var(--color-kumo-hairline, #e4e7ec);
+  border-radius: 10px;
+  padding: 16px 18px;
+  background: var(--color-kumo-base, #ffffff);
+}
+
+.cfbh-card .label {
+  font-size: 0.875rem;
+  color: var(--text-color-kumo-subtle, #6b7280);
+  margin-bottom: 4px;
+}
+
+.cfbh-card .value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cfbh-card .sub {
+  font-size: 0.875rem;
+  color: var(--text-color-kumo-subtle, #6b7280);
+  margin-top: 4px;
+}
+
+.cfbh-muted {
+  color: var(--text-color-kumo-subtle, #6b7280);
+  font-size: 0.875rem;
+}
+
+.cfbh-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cfbh-steps {
+  display: flex;
+  gap: 18px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+
+.cfbh-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cfbh-step .n {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-kumo-fill, #eceef1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.cfbh-row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.cfbh-spark {
+  width: 96px;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.cfbh-discovered {
+  max-height: 280px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--color-kumo-hairline, #e4e7ec);
+  border-radius: 8px;
+  padding: 4px 0;
+  margin: 10px 0;
+}
+
+/* 网格对齐：勾选框 | 名称（单行省略） | ID（等宽右对齐） | 已添加标记 */
+.cfbh-discovered-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+.cfbh-discovered-row input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.cfbh-discovered-row .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cfbh-discovered-row .id {
+  color: var(--text-color-kumo-subtle, #6b7280);
+  font-size: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 236px;
+}
+
+/* Kumo Dialog 面板自带无 padding（官方示例用 p-8 补），这里用自有类补齐并限高 */
+.cfbh-dialog {
+  padding: 24px;
+  max-height: min(680px, 88vh);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cfbh-dialog .cfbh-dialog-close {
+  align-self: flex-end;
+}

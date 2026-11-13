@@ -69,3 +69,8 @@ export function formatDate(d: Date | undefined, lang: 'zh' | 'en'): string {
   if (lang === 'zh') return `${d.getMonth() + 1}月${d.getDate()}日`;
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
+
+/** 本地化的完整时间（popup/dashboard 通用）。 */
+export function formatDateTime(ms: number, lang: 'zh' | 'en'): string {
+  return new Date(ms).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+}

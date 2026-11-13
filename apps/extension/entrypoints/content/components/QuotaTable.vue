@@ -8,8 +8,8 @@ import { formatQty, formatMoney, localDateISO } from '../../../lib/format';
 import { toDailySeries } from '../../../lib/trend';
 import type { TrendPoint } from '../../../lib/trend';
 import { makeT } from '../../../lib/i18n';
-import QuotaBar from './QuotaBar.vue';
-import Sparkline from './Sparkline.vue';
+import QuotaBar from '../../../components/QuotaBar.vue';
+import Sparkline from '../../../components/Sparkline.vue';
 
 export interface DisplayRow {
   row: ProductRow;
