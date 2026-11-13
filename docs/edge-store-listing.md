@@ -5,7 +5,7 @@
 > 本文件是提交 Microsoft Edge Add-ons（Partner Center）时可直接复制粘贴的完整文案与表单答案。
 > 表单结构与字段规格依据官方文档 [Publish a Microsoft Edge extension](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension)（2026-05 更新版）。
 > 文案主体复用 `docs/store-listing.md`（Chrome Web Store 版）；图形资源见 `docs/store/` 与 `docs/screenshots/`。
-> 安装包：`apps/extension/.output/cloudflare-billing-helperextension-0.2.0-chrome.zip`（Edge 为 Chromium 内核，Chrome MV3 zip 直接可用，无需单独构建）。
+> 安装包：`apps/extension/.output/cloudflare-billing-helperextension-0.3.0-chrome.zip`（Edge 为 Chromium 内核，Chrome MV3 zip 直接可用，无需单独构建）。
 
 ## 〇、流程总览（对应 Partner Center 左侧导航）
 
@@ -175,7 +175,7 @@ Source: https://github.com/meathill/cloudflare-billing-helper
 **Extension logo**：`docs/store/logo-300x300.png`（300×300）
 **Small promotional tile**（可选）：`docs/store/promo-440x280.png`（440×280）
 **Large promotional tile**（可选）：`docs/store/marquee-1400x560.png`（1400×560）
-**Screenshots**（可选，≤6 张，1280×800）：`docs/screenshots/store-1280x800-en.png`
+**Screenshots**（可选，≤6 张，1280×800）：`docs/screenshots/store-1280x800-en.png`、`store-dashboard-1280x800-en.png`、`store-accounts-1280x800-en.png`
 
 **Search terms**（≤7 个词组、合计 ≤21 词、单个 ≤30 字符）
 
@@ -254,7 +254,7 @@ cloudflare, billing, quota, workers, free tier, usage tracker, cost forecast
 ```
 
 **Extension logo**：与 English 相同，可用 **Duplicate this logo for all languages** 复制
-**Screenshots**：`docs/screenshots/store-1280x800-zh.png`
+**Screenshots**：`docs/screenshots/store-1280x800-zh.png`、`store-dashboard-1280x800-zh.png`、`store-accounts-1280x800-zh.png`
 
 **Search terms**
 
@@ -282,7 +282,7 @@ To test: open https://dash.cloudflare.com/<your-account>/billing and sign in wit
 | Extension logo（每语言） | `docs/store/logo-300x300.png` | 300×300 | ✅ |
 | Small promotional tile | `docs/store/promo-440x280.png` | 440×280 | 可选 |
 | Large promotional tile | `docs/store/marquee-1400x560.png` | 1400×560 | 可选 |
-| 截图（每语言） | `docs/screenshots/store-1280x800-en.png` / `-zh.png` | 1280×800 | 可选（建议至少 1 张） |
+| 截图（每语言） | `docs/screenshots/store-1280x800-{en,zh}.png`（账单页面板）、`store-dashboard-1280x800-{en,zh}.png`（高级版概览）、`store-accounts-1280x800-{en,zh}.png`（账户导入） | 1280×800 | 可选（建议至少 1 张） |
 
 ## 七、提交记录
 

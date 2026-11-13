@@ -1,7 +1,7 @@
-# Chrome Web Store Listing（v0.2.0）
+# Chrome Web Store Listing（v0.3.0）
 
 > 本文件是提交 Chrome Web Store 时可直接复制粘贴的完整文案与表单答案。
-> 图形资源见 `docs/store/` 与 `docs/screenshots/`，安装包见 `apps/extension/.output/cloudflare-billing-helperextension-0.2.0-chrome.zip`。
+> 图形资源见 `docs/store/` 与 `docs/screenshots/`，安装包见 `apps/extension/.output/cloudflare-billing-helperextension-0.3.0-chrome.zip`。
 > 本次更新的说明见第四节；Chrome Web Store 后台没有独立的 release notes 字段（商店页只显示 "Updated on <日期>" 与版本号），更新说明需贴在描述开头，文案已同步合并进第三节。
 
 ## 〇、两套多语言机制（重要）
@@ -323,20 +323,23 @@ No. All code is bundled in the extension package; nothing is loaded or evaluated
 | 用途 | 文件 | 尺寸 |
 | --- | --- | --- |
 | 商店图标（必填） | `public/icon/128.png` | 128×128 |
-| 截图（至少 1 张，最多 5 张） | `docs/screenshots/store-1280x800.png` | 1280×800 |
+| 截图 1：账单页面板（必填，至少 1 张） | `docs/screenshots/store-1280x800-en.png` / `store-1280x800-zh.png` | 1280×800 |
+| 截图 2：高级版概览（额度与明细合并表） | `docs/screenshots/store-dashboard-1280x800-en.png` / `-zh.png` | 1280×800 |
+| 截图 3：账户与令牌导入 | `docs/screenshots/store-accounts-1280x800-en.png` / `-zh.png` | 1280×800 |
 | 小宣传图（可选） | `docs/store/promo-440x280.png` | 440×280 |
 | 横幅宣传图（可选） | `docs/store/marquee-1400x560.png` | 1400×560 |
 
 如需更多截图，可参考 `docs/screenshots/panel.png`（2x 面板特写）另行裁切。
+截图生成：面板用 `pnpm build:screenshots && pnpm screenshots`；高级版用 `pnpm build && node scripts/store-screenshots.mjs`（1280×800，zh/en，浅色）。
 
 ## 七、提交步骤
 
-1. Chrome Web Store Developer Dashboard → New item → 上传 `apps/extension/.output/cloudflare-billing-helperextension-0.2.0-chrome.zip`；
+1. Chrome Web Store Developer Dashboard → 选择现有条目 → 上传 `apps/extension/.output/cloudflare-billing-helperextension-0.3.0-chrome.zip`；
 2. Store listing（English）：粘贴上文英文名称 / 简介 / 详细描述，**描述开头先贴第四节英文更新说明**；
 3. Store listing → **Add language → 中文（简体）**：粘贴中文名称 / 简介 / 详细描述（描述开头贴第四节中文更新说明；截图与图片可与默认语言共用）；
-4. 上传图标、截图与宣传图；填写 Website / Support / Privacy policy URL；
-5. Privacy practices：按第五节填写单一用途、权限说明、远程代码「No」、数据「Does not collect」；
+4. 上传图标、3 张截图（每语言对应版本）与宣传图；填写 Website / Support / Privacy policy URL；
+5. Privacy practices：按第五节填写单一用途、权限说明（含新增的 `alarms`、`notifications` 与 `https://api.cloudflare.com/*`）、远程代码「No」、数据「Does not collect」；
 6. Distribution：Public / Free / All regions；
 7. 提交审核（新账号首次提交通常需要 1–3 个工作日）；审核通过后再点 Publish 发布。
 
-> 发下一版时：先 `pnpm version:extension` → `pnpm build` → `pnpm zip` → 在第四节追加新版本说明并同步到描述开头 → 上传新 zip 提交审核。
+> 发下一版时：先 `pnpm version:extension` → `pnpm build` → `pnpm zip` → 在第四节追加新版本说明并同步到描述开头 → 重新生成截图 → 上传新 zip 提交审核。
