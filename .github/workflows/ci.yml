@@ -23,4 +23,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: swift test --package-path apps/macos/Packages/BillingCore
       - run: swift test --package-path apps/macos
-      - run: bash apps/macos/scripts/build.sh
+      # CI 没有 Apple 账号与描述文件，只验证能否编译，不签名
+      - run: xcodebuild -project apps/macos/CloudflareBillingHelper.xcodeproj -scheme CloudflareBillingHelper -configuration Debug -derivedDataPath apps/macos/build/DerivedData CODE_SIGNING_ALLOWED=NO build

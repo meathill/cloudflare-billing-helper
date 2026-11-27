@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { projectCumulative, projectGauge, recentDailyRate, regression, projectRow } from '../lib/math';
 import type { CycleInfo, ProductRow } from '../lib/types';
 
@@ -131,6 +131,13 @@ describe('recentDailyRate', () => {
 });
 
 describe('projectGauge', () => {
+  // 耗尽日期从 Date.now() 起算，固定为夹具账期内的日期
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 28));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('无序列时按当前水位估算，不预测耗尽', () => {
     const r = row({ unit: 'GB-months', totalUsage: 1.74, included: 1 });
     const p = projectGauge(r, cycle());
