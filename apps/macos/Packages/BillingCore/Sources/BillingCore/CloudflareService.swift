@@ -303,19 +303,17 @@ public struct BillingService {
             return UsageProductTotal(serviceName: key.service, currency: key.currency, cost: rows.compactMap(\.cost).reduce(Decimal.zero, +), source: sourceSet.count == 1 ? (sourceSet.first ?? "period-sum") : "mixed", isComplete: valid, rawServiceNames: Array(Set(rows.compactMap { dimensions[$0.id]?.service })).sorted())
         }.sorted { ($0.currency, $0.serviceName) < ($1.currency, $1.serviceName) }
         if fixed.isEmpty && charges.isEmpty { issues.append("No currency or charge data available") }
+        let quantityRows = firstByID.values.compactMap { charge -> UsageQuantityObservation? in
+            guard let dimension = dimensions[charge.id] else { return nil }
+            return UsageQuantityObservation(dimension: dimension, serviceName: charge.serviceName, currency: charge.currency, period: charge.period, consumed: quantities[charge.id]?.consumed, cumulativeBillable: quantities[charge.id]?.billable, cost: charge.cost)
+        }
+        let quotas = UsageQuotaBuilder.build(cycle: cycle, now: now, observations: quantityRows, catalog: catalog)
         let rawTotals = BillingCalculator.calculate(cycle: cycle, subscriptions: calculationFixed, usage: normalized, now: sourceAsOf ?? cycle.start, complete: issues.isEmpty)
         let totals = rawTotals.map { total -> CurrencyTotals in
             let relevant = normalized.filter { $0.currency == total.currency }
-            var projected: Decimal = 0
-            var canForecast = total.isComplete && !relevant.isEmpty && charges.filter { $0.currency == total.currency }.allSatisfy { $0.period.end <= now }
-            for charge in relevant {
-                let end = charge.period.end
-                guard end > cycle.start else { canForecast = false; continue }
-                let part = BillingCalculator.calculate(cycle: cycle, subscriptions: [], usage: [charge], now: end).first
-                guard let usageForecast = part?.forecastCost, part?.isComplete == true else { canForecast = false; continue }
-                projected += usageForecast
-            }
-            return CurrencyTotals(currency: total.currency, fixedCost: total.fixedCost, usageCost: total.usageCost, forecastCost: canForecast ? total.fixedCost.map { $0 + projected } : nil, isComplete: total.isComplete)
+            let canForecast = total.isComplete && !relevant.isEmpty && charges.filter { $0.currency == total.currency }.allSatisfy { $0.period.end <= now }
+            let projected = canForecast ? Self.projectedUsage(cycle: cycle, charges: relevant, quotas: quotas, catalog: catalog) : nil
+            return CurrencyTotals(currency: total.currency, fixedCost: total.fixedCost, usageCost: total.usageCost, forecastCost: projected.flatMap { usage in total.fixedCost.map { $0 + usage } }, isComplete: total.isComplete)
         }
         let trendGroups = Dictionary(grouping: charges.compactMap { charge -> (UsageDimension, UsageCharge)? in dimensions[charge.id].map { ($0, charge) } }, by: { $0.0 })
         let trendInputs = trendGroups.values.map { pairs in
@@ -324,11 +322,24 @@ public struct BillingService {
             }
         }
         let trendResult = UsageTrendBuilder.build(cycle: cycle, now: now, dimensions: trendInputs, products: products, totals: totals, usageComplete: issues.count == nonUsageIssueCount)
-        let quantityRows = firstByID.values.compactMap { charge -> UsageQuantityObservation? in
-            guard let dimension = dimensions[charge.id] else { return nil }
-            return UsageQuantityObservation(dimension: dimension, serviceName: charge.serviceName, currency: charge.currency, period: charge.period, consumed: quantities[charge.id]?.consumed, cumulativeBillable: quantities[charge.id]?.billable, cost: charge.cost)
-        }
-        let quotas = UsageQuotaBuilder.build(cycle: cycle, now: now, observations: quantityRows, catalog: catalog)
         return BillingSnapshot(accountID: account.id, cycles: cycles, totals: totals, checkedAt: now, isComplete: issues.isEmpty && totals.allSatisfy { $0.total != nil }, subscriptions: fixed, usage: charges, issues: issues, sourceAsOf: sourceAsOf, forecastIsEstimate: true, selectedCycle: cycle, forecastNote: sourceAsOf == nil ? "No observed usage period end is available for forecasting." : (totals.contains { $0.forecastCost == nil } ? "Forecast unavailable for incomplete or unobserved usage." : nil), fixedCostIsEstimate: fixedEstimate, fixedEstimateNote: fixedEstimate ? "Adjacent service periods use the current subscription price; historical or future prices may differ." : nil, usageDiagnostics: usageDiagnostics, usageProductTotals: products, usageTrends: trendResult.products, usageTotalTrends: trendResult.totals, usageQuotas: quotas)
+    }
+    static func projectedUsage(cycle: Cycle, charges: [UsageCharge], quotas: [UsageQuota], catalog: ProductCatalog?) -> Decimal? {
+        var sum: Decimal = 0
+        for (key, rows) in Dictionary(grouping: charges, by: { ProductKey(service: $0.serviceName, currency: $0.currency) }) {
+            let quota = quotas.first { $0.serviceName == key.service && $0.currency == key.currency }
+            if let quota, quota.isComplete, quota.included != nil, let overage = quota.projectedOverageCost, catalog?.product(for: key.service)?.unitPrice != nil, rows.allSatisfy({ $0.cost != nil && $0.period.end > cycle.start }) {
+                sum += max(rows.reduce(Decimal.zero) { $0 + ($1.cost ?? 0) }, overage)
+                continue
+            }
+            for charge in rows {
+                let end = charge.period.end
+                guard end > cycle.start else { return nil }
+                let part = BillingCalculator.calculate(cycle: cycle, subscriptions: [], usage: [charge], now: end).first
+                guard let usageForecast = part?.forecastCost, part?.isComplete == true else { return nil }
+                sum += usageForecast
+            }
+        }
+        return sum
     }
 }

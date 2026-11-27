@@ -115,15 +115,21 @@ export function buildUsageQuotas(cycle: Cycle, now: number, observations: Quanti
       }
     }
 
-    // 预计超额费用：目录价优先；cost÷billable 兜底（"起始百万"计费会高估，仅估算）
+    // 预计超额费用：目录价优先，且按 billingBlock 整块向上取整（起始计费单位）；cost÷billable 兜底不取整
     let projectedOverageCost: number | null = null;
     if (included != null) {
       const cost = eligible.reduce((acc, r) => acc + (r.cost ?? 0), 0);
       let price: number | null;
-      if (spec.unitPrice != null) price = spec.unitPrice;
+      let catalogPrice = false;
+      if (spec.unitPrice != null) { price = spec.unitPrice; catalogPrice = true; }
       else if (billable != null && billable > 0 && cost > 0) price = cost / billable;
       else price = null;
-      if (price != null) projectedOverageCost = Math.max(0, projectedTotal - included) * price;
+      if (price != null) {
+        const overage = Math.max(0, projectedTotal - included);
+        const block = catalogPrice && spec.billingBlock != null && spec.billingBlock > 0 ? spec.billingBlock : null;
+        const billed = block != null ? Math.max(0, Math.ceil(overage / block - 1e-9)) * block : overage;
+        projectedOverageCost = billed * price;
+      }
     }
 
     result.push({ serviceName, currency, unit: spec.unit, used, billable, included, includedSource, asOf, dailyRate: rate, rateBasis, projectedTotal, exhaustionDate, status, projectedOverageCost, points, isComplete: complete });

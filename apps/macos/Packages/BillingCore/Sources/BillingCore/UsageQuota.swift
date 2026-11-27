@@ -113,13 +113,19 @@ enum UsageQuotaBuilder {
             var overageCost: Decimal?
             if let included {
                 let cost = eligible.compactMap(\.cost).reduce(Decimal.zero, +)
-                // Cloudflare rounds some products up to whole pricing units (e.g. $5 per started million KV lists),
-                // so cost ÷ billable overstates the marginal price; it is only a fallback.
+                // cost ÷ billable overstates the marginal price (started-unit billing); it is only a fallback.
+                // The catalog price path rounds overage up to whole billingBlock units, as Cloudflare bills them.
                 let price: Double?
-                if let unitPrice = spec.unitPrice { price = unitPrice }
-                else if let billable, billable > 0, cost > 0 { price = NSDecimalNumber(decimal: cost).doubleValue / billable }
-                else { price = nil }
-                if let price { overageCost = Decimal(max(0, projectedTotal - included) * price) }
+                let catalogPrice: Bool
+                if let unitPrice = spec.unitPrice { price = unitPrice; catalogPrice = true }
+                else if let billable, billable > 0, cost > 0 { price = NSDecimalNumber(decimal: cost).doubleValue / billable; catalogPrice = false }
+                else { price = nil; catalogPrice = false }
+                if let price {
+                    let overage = max(0, projectedTotal - included)
+                    var billed = overage
+                    if catalogPrice, let block = spec.billingBlock, block > 0 { billed = max(0, (overage / block - 1e-9).rounded(.up)) * block }
+                    overageCost = Decimal(billed * price)
+                }
             }
             result.append(UsageQuota(serviceName: key.service, currency: key.currency, unit: spec.unit, used: used, billable: billable, included: included, includedSource: includedSource, asOf: asOf, dailyRate: rate, rateBasis: rateBasis, projectedTotal: projectedTotal, exhaustionDate: exhaustionDate, status: status, projectedOverageCost: overageCost, points: points, isComplete: complete))
         }

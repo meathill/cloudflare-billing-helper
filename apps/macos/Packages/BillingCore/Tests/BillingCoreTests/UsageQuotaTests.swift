@@ -50,6 +50,26 @@ final class UsageQuotaTests: XCTestCase {
         XCTAssertEqual(NSDecimalNumber(decimal: quota.projectedOverageCost!).doubleValue, (quota.projectedTotal - 1_000_000) * 0.000005, accuracy: 0.0001)
     }
 
+    func testBillingBlockRoundsProjectedOverageUpToWholeUnits() throws {
+        let blockCatalog = try ProductCatalog(data: Data(#"""
+        [
+          {"key":"do-compute-duration","name":"Durable Objects Compute Duration","family":"do","unit":"GB-s","included":400000,"kind":"cumulative","unitPrice":0.0000125,"billingBlock":1000000},
+          {"key":"do-duration-flat","name":"DO Duration Flat","family":"do","unit":"GB-s","included":400000,"kind":"cumulative","unitPrice":0.0000125}
+        ]
+        """#.utf8))
+        // 超额 1,007,000：按整块计 2 × 1M × $12.50/M = $25
+        let a = try XCTUnwrap(UsageQuotaBuilder.build(cycle: february, now: february.end, observations: [day(27, 1_407_000, service: "Durable Objects Compute Duration")], catalog: blockCatalog).first)
+        XCTAssertEqual(a.projectedTotal - 400_000, 1_007_000, accuracy: 0.001)
+        XCTAssertEqual(NSDecimalNumber(decimal: a.projectedOverageCost!).doubleValue, 25, accuracy: 0.0001)
+        // 超额恰好 1,000,000：1 块 $12.50，不因浮点误差多计一块
+        let b = try XCTUnwrap(UsageQuotaBuilder.build(cycle: february, now: february.end, observations: [day(27, 1_400_000, service: "Durable Objects Compute Duration")], catalog: blockCatalog).first)
+        XCTAssertEqual(b.projectedTotal - 400_000, 1_000_000, accuracy: 0.001)
+        XCTAssertEqual(NSDecimalNumber(decimal: b.projectedOverageCost!).doubleValue, 12.5, accuracy: 0.0001)
+        // 无 billingBlock：不取整，overage × price = $12.5875
+        let c = try XCTUnwrap(UsageQuotaBuilder.build(cycle: february, now: february.end, observations: [day(27, 1_407_000, service: "DO Duration Flat")], catalog: blockCatalog).first)
+        XCTAssertEqual(NSDecimalNumber(decimal: c.projectedOverageCost!).doubleValue, 1_007_000 * 0.0000125, accuracy: 0.0001)
+    }
+
     func testDimensionsAreSummedAndShortCyclesUseCycleAverage() throws {
         let rows = (0..<3).flatMap { [day($0, 100_000, dimension: "a"), day($0, 50_000, dimension: "b")] }
         let quota = try XCTUnwrap(UsageQuotaBuilder.build(cycle: february, now: february.start.addingTimeInterval(3 * 86400), observations: rows, catalog: catalog).first)

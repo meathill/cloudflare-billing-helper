@@ -14,3 +14,4 @@
 ## Free-quota projections
 - Extension: `lib/math.ts` projects cumulative products from the recent daily growth between local snapshots (`recentDailyRate`, 7-day window), falling back to the cycle average. Token accounts use `lib/quota.ts` (port of BillingCore's `UsageQuotaBuilder`) over the structured `/billable-usage` feed via `lib/cloudflare/service.ts`.
 - macOS: `UsageQuotaBuilder` (BillingCore) uses `ConsumedQuantity` / `CumulatedPricingQuantity` from `/billable-usage`, with the same 7-day recent rate.
+- Projected overage is rounded up to whole `billingBlock` units (Cloudflare bills started pricing units), and a quota product's end-of-cycle forecast = `max(incurred, projectedOverageCost)`.

@@ -8,7 +8,7 @@ import { buildUsageQuotas, type QuantityObservation } from '../quota';
 import { apiGet, diagnosticIssue, isBillingError, lenientNumber, parseIso, BillingApiError, type BillingTransport } from './api';
 import { deriveCycles, utcDateISO, DAY_MS } from './cycle';
 import { collectFixedSubscriptions, type AnchorInfo, type RawSubscription, type SubscriptionInput } from './subscriptions';
-import type { BillingSnapshot, CurrencyTotals, Cycle, FixedSubscription, UsageCharge, UsageProductTotal, UsageSourceDiagnostic } from './types';
+import type { BillingSnapshot, CurrencyTotals, Cycle, FixedSubscription, UsageCharge, UsageProductTotal, UsageQuota, UsageSourceDiagnostic } from './types';
 
 interface RawAnchor {
   id?: string;
@@ -120,26 +120,45 @@ export function calculateTotals(cycle: Cycle, subscriptions: FixedSubscription[]
   });
 }
 
+/** 对应 CloudflareService.projectedUsage：有可用免费额度投影的产品按额度估算，其余直线外推；不可预测返回 null。 */
+function projectedUsage(cycle: Cycle, charges: UsageCharge[], quotas: UsageQuota[]): number | null {
+  const groups = new Map<string, UsageCharge[]>();
+  for (const charge of charges) {
+    const key = `${charge.serviceName}\u0000${charge.currency}`;
+    const list = groups.get(key) ?? [];
+    list.push(charge);
+    groups.set(key, list);
+  }
+  let sum = 0;
+  for (const rows of groups.values()) {
+    const serviceName = rows[0].serviceName;
+    const quota = quotas.find((q) => q.serviceName === serviceName && q.currency === rows[0].currency);
+    if (
+      quota != null && quota.isComplete && quota.included != null && quota.projectedOverageCost != null &&
+      matchProduct(serviceName)?.unitPrice != null && rows.every((r) => r.cost != null && r.period.end > cycle.start)
+    ) {
+      const incurred = rows.reduce((acc, r) => acc + (r.cost ?? 0), 0);
+      sum += Math.max(incurred, quota.projectedOverageCost);
+      continue;
+    }
+    for (const charge of rows) {
+      const end = charge.period.end;
+      if (!(end > cycle.start)) return null;
+      const part = calculateTotals(cycle, [], [charge], end, true)[0];
+      if (!part || !part.isComplete || part.forecastCost == null) return null;
+      sum += part.forecastCost;
+    }
+  }
+  return sum;
+}
+
 /** 对应 CloudflareService.swift 中 totals 的逐 charge 精化 forecast。 */
-function refineForecasts(cycle: Cycle, normalized: UsageCharge[], charges: UsageCharge[], rawTotals: CurrencyTotals[], now: number): CurrencyTotals[] {
+function refineForecasts(cycle: Cycle, normalized: UsageCharge[], charges: UsageCharge[], rawTotals: CurrencyTotals[], now: number, quotas: UsageQuota[]): CurrencyTotals[] {
   return rawTotals.map((total) => {
     const relevant = normalized.filter((u) => u.currency === total.currency);
-    let projected = 0;
-    let canForecast = total.isComplete && relevant.length > 0 && charges.filter((c) => c.currency === total.currency).every((c) => c.period.end <= now);
-    for (const charge of relevant) {
-      const end = charge.period.end;
-      if (!(end > cycle.start)) {
-        canForecast = false;
-        continue;
-      }
-      const part = calculateTotals(cycle, [], [charge], end, true)[0];
-      if (!part || !part.isComplete || part.forecastCost == null) {
-        canForecast = false;
-        continue;
-      }
-      projected += part.forecastCost;
-    }
-    return { ...total, forecastCost: canForecast && total.fixedCost != null ? total.fixedCost + projected : null };
+    const canForecast = total.isComplete && relevant.length > 0 && charges.filter((c) => c.currency === total.currency).every((c) => c.period.end <= now);
+    const projected = canForecast ? projectedUsage(cycle, relevant, quotas) : null;
+    return { ...total, forecastCost: projected != null && total.fixedCost != null ? total.fixedCost + projected : null };
   });
 }
 
@@ -406,9 +425,6 @@ export async function fetchSnapshot(accountId: string, options: FetchSnapshotOpt
 
   if (fixed.length === 0 && charges.length === 0) issues.push('No currency or charge data available');
 
-  const rawTotals = calculateTotals(cycle, calculationFixed, normalized, sourceAsOf ?? cycle.start, issues.length === 0);
-  const totals = refineForecasts(cycle, normalized, charges, rawTotals, now);
-
   // ---- 免费额度投影输入（每 API 维度一行）----
   const quantityRows: QuantityObservation[] = [];
   for (const charge of firstByID.values()) {
@@ -426,6 +442,9 @@ export async function fetchSnapshot(accountId: string, options: FetchSnapshotOpt
     });
   }
   const usageQuotas = buildUsageQuotas(cycle, now, quantityRows);
+
+  const rawTotals = calculateTotals(cycle, calculationFixed, normalized, sourceAsOf ?? cycle.start, issues.length === 0);
+  const totals = refineForecasts(cycle, normalized, charges, rawTotals, now, usageQuotas);
 
   // 每产品消耗合计（与 quota.used 同口径：仅账期内已观察行），供每日快照/趋势
   const quantityGroups = new Map<string, QuantityObservation[]>();

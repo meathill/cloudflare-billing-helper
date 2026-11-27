@@ -111,6 +111,22 @@ private actor ImportGate {
         XCTAssertTrue(success); XCTAssertEqual(model.accounts.map(\.id), [profile.id]); XCTAssertEqual(tokens.values[profile.id], "secret")
         XCTAssertEqual(model.error, permissionMessage); XCTAssertNil(model.snapshots[profile.id])
     }
+    func testRefreshErrorMessagesDescribeFailures() {
+        XCTAssertTrue(refreshErrorMessage(BillingError.httpStatus(500)).contains("500"))
+        XCTAssertTrue(refreshErrorMessage(BillingError.httpStatus(429)).contains("429"))
+        XCTAssertTrue(refreshErrorMessage(BillingError.requestFailure(status: 503, codes: [], noSubscriptionMessage: false, notFoundMessage: false, messageWords: [], noActiveSubscription: false, safeSummary: nil)).contains("503"))
+        XCTAssertTrue(refreshErrorMessage(BillingError.decoding(path: "result.0.x")).contains("result.0.x"))
+        let generic = refreshErrorMessage(NSError(domain: "test", code: 1))
+        XCTAssertNotEqual(refreshErrorMessage(BillingError.unsupportedAccount), refreshErrorMessage(BillingError.noBillingCycle))
+        XCTAssertNotEqual(refreshErrorMessage(BillingError.unsupportedAccount), generic); XCTAssertNotEqual(refreshErrorMessage(BillingError.noBillingCycle), generic)
+        XCTAssertTrue(refreshErrorMessage(AppModel.AppError.missingToken).contains(tr("Keychain", "钥匙串")))
+    }
+    func testRefreshFailureStoresStatusSpecificAccountError() async throws {
+        let profile = AccountProfile(id: "first", name: "First"), tokens = ImportTokens(); try tokens.save("secret", accountID: profile.id)
+        let (model, _) = try setup(profiles: [profile], tokens: tokens, discover: { _ in [] }, fetch: { _, _, _ in throw BillingError.httpStatus(502) })
+        await model.refresh(profile)
+        XCTAssertEqual(model.accountError(profile.id)?.contains("502"), true)
+    }
     func testTemplateContainsExpectedReadOnlyPermissions() throws {
         let items = try XCTUnwrap(URLComponents(url: tokenTemplateURL(), resolvingAgainstBaseURL: false)?.queryItems)
         let encoded = try XCTUnwrap(items.first(where: { $0.name == "permissionGroupKeys" })?.value)

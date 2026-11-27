@@ -203,6 +203,62 @@ describe('fetchSnapshot', () => {
     expect(snapshot.subscriptions).toHaveLength(1);
   });
 
+  it('有免费额度的产品按额度投影计费 forecast（而非直线外推已发生费用）', async () => {
+    const rows: unknown[] = [];
+    for (let day = 0; day < 10; day += 1) {
+      rows.push(
+        usageRow({
+          ChargePeriodStart: `2026-10-${17 + day}T00:00:00Z`,
+          ChargePeriodEnd: `2026-10-${18 + day}T00:00:00Z`,
+          ConsumedQuantity: 7_000_000,
+          CumulatedPricingQuantity: Math.max(0, 7 * (day + 1) - 30) * 1_000_000,
+          // 每日 0.30 ≫ billable×unitPrice（40M×2e-8=0.80 累计），模拟取整后的偏高计费
+          ContractedCost: 0.3,
+          CumulatedContractedCost: null,
+        }),
+      );
+    }
+    rows.push(
+      usageRow({
+        ServiceName: 'Mystery Service',
+        ChargeDescription: 'Mystery',
+        ChargePeriodStart: '2026-10-17T00:00:00Z',
+        ChargePeriodEnd: '2026-10-22T00:00:00Z',
+        ContractedCost: 0.7,
+        CumulatedContractedCost: null,
+        ConsumedQuantity: 5,
+        CumulatedPricingQuantity: null,
+      }),
+    );
+    const subscriptions = [
+      {
+        id: 'sub1',
+        currency: 'USD',
+        price: 31,
+        current_period_start: '2026-10-17T00:00:00Z',
+        current_period_end: '2026-11-17T00:00:00Z',
+        state: 'Paid',
+        frequency: 'monthly',
+        initial_period_start: '2025-10-17T00:00:00Z',
+        rate_plan: { id: 'pro', currency: 'USD', externally_managed: false },
+      },
+    ];
+    const { transport } = transportOf(baseRoutes(rows, subscriptions));
+    const snapshot = await fetchSnapshot(ACCOUNT, { token: 't', now: Date.UTC(2026, 9, 29), transport });
+    expect(snapshot.isComplete).toBe(true);
+    const quota = snapshot.usageQuotas.find((q) => q.serviceName === 'Workers CPU ms');
+    expect(quota).toBeDefined();
+    // used 70M + 7M/天 × 21 天 = 217M；超额 187M × 2e-8 = 3.74
+    expect(quota!.projectedOverageCost).toBeCloseTo(3.74, 8);
+    const cpuIncurred = 10 * 0.3;
+    const unknownForecast = 0.7 * (31 / 5); // 未知产品仍按直线外推
+    const expected = 31 + Math.max(cpuIncurred, quota!.projectedOverageCost!) + unknownForecast;
+    expect(snapshot.totals[0]!.forecastCost).toBeCloseTo(expected, 8);
+    // 旧的直线外推会把 CPU 产品放大到 3 × 31/10 = 9.3
+    const oldStraightLine = 31 + cpuIncurred * (31 / 10) + unknownForecast;
+    expect(snapshot.totals[0]!.forecastCost!).toBeLessThan(oldStraightLine);
+  });
+
   it('缺少账期标记的用量行记 issue 且快照不完整', async () => {
     const routes = baseRoutes([usageRow({ BillingPeriodStart: null })]);
     const { transport } = transportOf(routes);

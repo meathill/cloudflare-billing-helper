@@ -30,6 +30,8 @@ export interface ProductSpec {
    * （典型：本周期尚未产生费用、页面无“有效费率”文案）。
    */
   unitPrice?: number;
+  /** 每计费单位包含的数量；Cloudflare 对超额按整块向上取整计费。 */
+  billingBlock?: number;
 }
 
 import catalog from '../../../packages/billing-spec/catalog.json';

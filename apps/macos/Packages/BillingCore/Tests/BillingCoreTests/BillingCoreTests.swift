@@ -428,3 +428,32 @@ extension BillingCoreTests {
         XCTAssertFalse(snapshot.isComplete)
     }
 }
+extension BillingCoreTests {
+    func testFreeQuotaForecastUsesQuotaProjection() async throws {
+        let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("packages/billing-spec")
+        let catalog = try ProductCatalog(contentsOf: base.appendingPathComponent("catalog.json"))
+        var usage: [[String: Any]] = (0..<10).map { day in
+            ["BillingPeriodStart": "2026-02-01T00:00:00Z", "BillingCurrency": "USD", "ContractedCost": 0.3, "ConsumedQuantity": 7_000_000, "CumulatedPricingQuantity": max(0, 7 * (day + 1) - 30) * 1_000_000, "ChargePeriodStart": "2026-02-\(String(format: "%02d", day + 1))T00:00:00Z", "ChargePeriodEnd": "2026-02-\(String(format: "%02d", day + 2))T00:00:00Z", "ServiceName": "Workers CPU ms"]
+        }
+        usage.append(["BillingPeriodStart": "2026-02-01T00:00:00Z", "BillingCurrency": "USD", "ContractedCost": 0.7, "ChargePeriodStart": "2026-02-01T00:00:00Z", "ChargePeriodEnd": "2026-02-06T00:00:00Z", "ServiceName": "Mystery Service"])
+        let usageJSON = String(data: try JSONSerialization.data(withJSONObject: ["success": true, "result": usage]), encoding: .utf8)!
+        let mock = ScriptTransport { request, _ in
+            let path = request.url!.path
+            if path.hasSuffix("/info") { return (200, #"{"success":true,"result":{"covered":true,"subscriptions":[{"id":"s","billing_cycle_anchor_timestamp":"2026-02-01T00:00:00Z","start_timestamp":"2026-01-01T00:00:00Z"}]}}"#, [:]) }
+            if path.hasSuffix("/billable-usage") { return (200, usageJSON, [:]) }
+            if path.hasSuffix("/subscriptions") { return (200, #"{"success":true,"result":[{"id":"f","currency":"USD","price":28,"current_period_start":"2026-02-01T00:00:00Z","current_period_end":"2026-03-01T00:00:00Z","state":"Paid"}]}"#, [:]) }
+            return (200, #"{"success":true,"result":[],"result_info":{"page":1,"total_pages":1}}"#, [:])
+        }
+        let parser = ISO8601DateFormatter()
+        let snapshot = try await BillingService(transport: mock, catalog: catalog).fetchSnapshot(account: AccountProfile(id: "a", name: "A"), token: "x", now: parser.date(from: "2026-02-15T00:00:00Z")!)
+        XCTAssertTrue(snapshot.isComplete)
+        let quota = try XCTUnwrap(snapshot.usageQuotas?.first { $0.serviceName == "Workers CPU ms" })
+        XCTAssertEqual(quota.projectedOverageCost!, Decimal(string: "3.32")!, accuracy: Decimal(string: "0.00000001")!)
+        let cpuIncurred = Decimal(string: "3.0")! // 10 行 × $0.30，远高于 billable(40M) × unitPrice(2e-8) = $0.80
+        let unknownForecast = Decimal(string: "0.7")! * Decimal(28.0 / 5.0) // 未知产品仍按直线外推
+        let expected = Decimal(28) + max(cpuIncurred, quota.projectedOverageCost!) + unknownForecast
+        XCTAssertEqual(snapshot.totals.first!.forecastCost!, expected, accuracy: Decimal(string: "0.00000001")!)
+        let oldStraightLine = Decimal(28) + cpuIncurred * Decimal(28.0 / 10.0) + unknownForecast
+        XCTAssertLessThan(snapshot.totals.first!.forecastCost!, oldStraightLine)
+    }
+}

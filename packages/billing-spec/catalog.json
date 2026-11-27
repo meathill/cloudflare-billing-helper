@@ -11,7 +11,8 @@
       "family": "workers",
       "metric": "cpuTime"
     },
-    "unitPrice": 2e-8
+    "unitPrice": 2e-8,
+    "billingBlock": 1000000
   },
   {
     "key": "kv-storage",
@@ -63,7 +64,8 @@
       "family": "kv",
       "metric": "delete"
     },
-    "unitPrice": 0.000005
+    "unitPrice": 0.000005,
+    "billingBlock": 1000000
   },
   {
     "key": "kv-list-operations",
@@ -77,7 +79,8 @@
       "family": "kv",
       "metric": "list"
     },
-    "unitPrice": 0.000005
+    "unitPrice": 0.000005,
+    "billingBlock": 1000000
   },
   {
     "key": "do-compute-requests",
@@ -91,7 +94,8 @@
       "family": "do",
       "metric": "requests"
     },
-    "unitPrice": 1.5e-7
+    "unitPrice": 1.5e-7,
+    "billingBlock": 1000000
   },
   {
     "key": "d1-storage",
@@ -132,7 +136,8 @@
     "kind": "cumulative",
     "family": "other",
     "color": "#e5484d",
-    "unitPrice": 4.0000000000000003e-7
+    "unitPrice": 4.0000000000000003e-7,
+    "billingBlock": 1000000
   },
   {
     "key": "do-storage-rows-read",
@@ -146,7 +151,8 @@
       "family": "do",
       "metric": "rowsRead"
     },
-    "unitPrice": 1e-9
+    "unitPrice": 1e-9,
+    "billingBlock": 1000000
   },
   {
     "key": "kv-write-operations",
@@ -160,7 +166,8 @@
       "family": "kv",
       "metric": "write"
     },
-    "unitPrice": 0.000005
+    "unitPrice": 0.000005,
+    "billingBlock": 1000000
   },
   {
     "key": "images-transformed",
@@ -184,7 +191,8 @@
       "family": "kv",
       "metric": "read"
     },
-    "unitPrice": 5e-7
+    "unitPrice": 5e-7,
+    "billingBlock": 1000000
   },
   {
     "key": "d1-rows-written",
@@ -198,7 +206,8 @@
       "family": "d1",
       "metric": "rowsWritten"
     },
-    "unitPrice": 0.000001
+    "unitPrice": 0.000001,
+    "billingBlock": 1000000
   },
   {
     "key": "d1-rows-read",
@@ -212,7 +221,8 @@
       "family": "d1",
       "metric": "rowsRead"
     },
-    "unitPrice": 1e-9
+    "unitPrice": 1e-9,
+    "billingBlock": 1000000
   },
   {
     "key": "observability-logs",
@@ -235,7 +245,8 @@
       "family": "r2",
       "metric": "classB"
     },
-    "unitPrice": 3.6e-7
+    "unitPrice": 3.6e-7,
+    "billingBlock": 1000000
   },
   {
     "key": "do-storage-rows-written",
@@ -249,7 +260,8 @@
       "family": "do",
       "metric": "rowsWritten"
     },
-    "unitPrice": 0.000001
+    "unitPrice": 0.000001,
+    "billingBlock": 1000000
   },
   {
     "key": "do-compute-duration",
@@ -263,7 +275,8 @@
       "family": "do",
       "metric": "duration"
     },
-    "unitPrice": 0.0000125
+    "unitPrice": 0.0000125,
+    "billingBlock": 1000000
   },
   {
     "key": "r2-class-a-operations",
@@ -277,7 +290,8 @@
       "family": "r2",
       "metric": "classA"
     },
-    "unitPrice": 0.0000045
+    "unitPrice": 0.0000045,
+    "billingBlock": 1000000
   },
   {
     "key": "workers-standard-requests",
@@ -291,7 +305,8 @@
       "family": "workers",
       "metric": "requests"
     },
-    "unitPrice": 3e-7
+    "unitPrice": 3e-7,
+    "billingBlock": 1000000
   },
   {
     "key": "r2-data-storage",

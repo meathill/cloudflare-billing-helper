@@ -14,6 +14,26 @@ func money(_ value: Decimal?, _ currency: String) -> String {
     guard let value else { return tr("Unavailable", "暂不可用") }
     return (value as NSDecimalNumber).decimalValue.formatted(.currency(code: currency).locale(Locale(identifier: previewLanguage ?? Locale.current.identifier)))
 }
+func refreshErrorMessage(_ error: Error) -> String {
+    switch error {
+    case BillingError.invalidToken: return tr("API token is invalid.", "API 令牌无效。")
+    case BillingError.insufficientPermissions: return tr("Token lacks billing permissions.", "令牌缺少账单读取权限。")
+    case AppModel.AppError.missingToken: return tr("This account's API token is missing from Keychain. Paste the token again on the Accounts page.", "钥匙串中找不到此账户的 API 令牌，请到账户页重新粘贴令牌。")
+    case is URLError: return tr("Could not reach Cloudflare. Check your network, proxy or VPN. Showing saved data if available.", "连不上 Cloudflare，请检查网络、代理或 VPN。如有缓存，将显示上次保存的数据。")
+    case BillingError.httpStatus(429), BillingError.requestFailure(429, _, _, _, _, _, _):
+        return tr("Cloudflare is rate limiting requests (HTTP 429). Will retry automatically.", "Cloudflare 正在限流（HTTP 429），稍后会自动重试。")
+    case BillingError.httpStatus(let n), BillingError.requestFailure(let n, _, _, _, _, _, _):
+        return tr("Cloudflare returned HTTP \(n). Showing saved data if available.", "Cloudflare 返回 HTTP \(n)。如有缓存，将显示上次保存的数据。")
+    case BillingError.decoding(let path):
+        return path.isEmpty ? tr("Cloudflare returned data in an unexpected format.", "Cloudflare 返回的数据格式无法识别。") : tr("Cloudflare returned data in an unexpected format (field: \(path)).", "Cloudflare 返回的数据格式无法识别（字段：\(path)）。")
+    case BillingError.unsupportedAccount: return tr("This account is not covered by Cloudflare's billable usage API.", "此账户不在 Cloudflare 按量计费 API 的支持范围内。")
+    case BillingError.noBillingCycle: return tr("No active billing cycle was found for this account.", "没有找到此账户当前的账期。")
+    case BillingError.invalidResponse, BillingError.apiFailure: return tr("Cloudflare returned an unexpected response. Showing saved data if available.", "Cloudflare 返回了无法识别的响应。如有缓存，将显示上次保存的数据。")
+    default:
+        let ns = error as NSError
+        return tr("Refresh failed (\(ns.domain) \(ns.code)). Showing saved data if available.", "刷新失败（\(ns.domain) \(ns.code)）。如有缓存，将显示上次保存的数据。")
+    }
+}
 
 private final class PreviewTokenStore: TokenStore {
     private var values: [String: String] = [:]
@@ -235,7 +255,7 @@ private final class PreviewTokenStore: TokenStore {
             let delay = min(6 * 3600.0, 300.0 * pow(2.0, Double(count - 1)))
             let state = RetryState(failures: count, next: paused ? nil : clock().addingTimeInterval(delay), paused: paused)
             retries[account.id] = state; if let data = try? JSONEncoder().encode(state) { defaults.set(data, forKey: "retry.\(account.id)") }
-            if case BillingError.invalidToken = error { errors[account.id] = tr("API token is invalid.", "API 令牌无效。") } else if case BillingError.insufficientPermissions = error { errors[account.id] = tr("Token lacks billing permissions.", "令牌缺少账单读取权限。") } else if case AppError.missingToken = error { errors[account.id] = tr("This account's API token is missing from Keychain. Paste the token again on the Accounts page.", "钥匙串中找不到此账户的 API 令牌，请到账户页重新粘贴令牌。") } else if error is URLError { errors[account.id] = tr("Could not reach Cloudflare. Check your network, proxy or VPN. Showing saved data if available.", "连不上 Cloudflare，请检查网络、代理或 VPN。如有缓存，将显示上次保存的数据。") } else { errors[account.id] = tr("Refresh failed. Showing saved data if available.", "刷新失败。如有缓存，将显示上次保存的数据。") }
+            errors[account.id] = refreshErrorMessage(error)
         }
     }
     func saveAccount(name: String, id: String, token: String) async -> Bool {

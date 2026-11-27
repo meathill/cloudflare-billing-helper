@@ -85,6 +85,22 @@ describe('buildUsageQuotas', () => {
     expect(quota!.includedSource).toBe('catalog');
   });
 
+  it('超额按 billingBlock 整块向上取整（DO Duration：略超 1M → 计 2 块）', () => {
+    const rows = [{ ...dayRow(30, 1_407_000), serviceName: 'Durable Objects Compute Duration' }];
+    const [quota] = buildUsageQuotas(CYCLE, CYCLE.end, rows);
+    // 超额 1,007,000 → 2 × 1M × $12.50/M = $25，而非未取整的 ~$12.59
+    expect(quota!.included).toBe(400_000);
+    expect(quota!.projectedTotal - 400_000).toBe(1_007_000);
+    expect(quota!.projectedOverageCost).toBeCloseTo(25, 8);
+  });
+
+  it('超额恰为整块时不多计（恰好 1M → $12.50）', () => {
+    const rows = [{ ...dayRow(30, 1_400_000), serviceName: 'Durable Objects Compute Duration' }];
+    const [quota] = buildUsageQuotas(CYCLE, CYCLE.end, rows);
+    expect(quota!.projectedTotal - 400_000).toBe(1_000_000);
+    expect(quota!.projectedOverageCost).toBeCloseTo(12.5, 8);
+  });
+
   it('gauge（存储水位）与未知产品跳过', () => {
     const kv: QuantityObservation[] = [{ ...dayRow(0, 0.5), serviceName: 'KV Storage' }];
     const unknown: QuantityObservation[] = [{ ...dayRow(0, 5), serviceName: 'Mystery Product' }];

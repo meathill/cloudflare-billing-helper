@@ -169,7 +169,7 @@ private struct OverviewPage: View {
                     amountRow(snapshot.isComplete ? tr("Usage incurred", "已产生按量费") : tr("Known usage subtotal", "已知按量费用小计"), money(total.usageCost, total.currency))
                     Divider()
                     amountRow(tr("Estimated end-of-cycle total", "账期结束预计总费用"), money(total.forecastCost, total.currency), strong: true)
-                    Text(tr("Fixed cost + projected usage at the current pace; not an extra charge.", "按当前用量速度估算整期总额，已含固定费，非额外收费。 ")).font(.caption).foregroundStyle(BrandPalette.muted).fixedSize(horizontal: false, vertical: true)
+                    Text(tr("Fixed cost + projected usage; products with a free allowance use the free-quota projection. Not an extra charge.", "已含固定费；有免费额度的产品按额度投影估算，非额外收费。")).font(.caption).foregroundStyle(BrandPalette.muted).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if !snapshot.isComplete { Label(tr("Some billing data is unavailable.", "部分账单数据不可用。"), systemImage: "exclamationmark.triangle").foregroundStyle(BrandPalette.warning) }
@@ -198,9 +198,11 @@ private struct AccountsPage: View {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack { Text(accountDisplayName(account)).fontWeight(.semibold).lineLimit(1).truncationMode(.tail).accessibilityLabel(accountDisplayName(account)); if account.id == model.selectedID { StatusPill(tr("Current", "当前账户")).fixedSize() } }
                         Text(account.source == .sample ? tr("Local sample · No Cloudflare account ID", "本地示例，无 Cloudflare 账户 ID") : shortID(account.id)).font(.caption).foregroundStyle(BrandPalette.muted).accessibilityLabel(account.source == .sample ? tr("Local sample, no Cloudflare account ID", "本地示例，无 Cloudflare 账户 ID") : tr("Account ID ", "账户 ID ") + account.id)
+                        if account.source != .sample, !(model.demo && !model.isStoreScreenshot), !model.accountIsLoading(account.id), let error = model.accountError(account.id) { Text(error).font(.caption).foregroundStyle(BrandPalette.danger).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     accountStatus(account).fixedSize()
                     Menu {
+                        Button(tr("Refresh now", "立即刷新")) { Task { await model.refresh(account) } }.disabled(account.source == .sample || (model.demo && !model.isStoreScreenshot) || model.accountIsLoading(account.id))
                         Button(tr("Edit", "编辑")) { name = account.name; accountID = account.id; token = ""; manualExpanded = true; DispatchQueue.main.async { scrollToManual(); accountNameFocused = true } }.disabled(account.source == .sample || (model.demo && !model.isStoreScreenshot))
                         Button(tr("Make current", "设为当前")) { model.select(account.id) }.disabled(account.id == model.selectedID)
                         Button(tr("Remove", "移除"), role: .destructive) { model.delete(account) }
@@ -246,10 +248,10 @@ private struct AccountsPage: View {
                     Text(tr("Use Account > Billing > Read and Zone > Zone > Read.", "使用 Account > Billing > Read 和 Zone > Zone > Read。 ")).secondaryText().fixedSize(horizontal: false, vertical: true)
                     HStack { Link(tr("Create API token", "创建 API 令牌"), destination: tokenTemplateURL()); Link(tr("Find account ID", "查找账户 ID"), destination: URL(string: "https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/")!) }
                     Button(tr("Validate and save", "验证并保存")) { Task { if await model.saveAccount(name: name, id: accountID, token: token) { name = ""; accountID = ""; token = ""; manualExpanded = false } } }.disabled(model.loading)
+                    if let error = model.error { Text(error).foregroundStyle(BrandPalette.danger).fixedSize(horizontal: false, vertical: true) }
                 }.padding(.top, 10)
             }.disabled(model.demo && !model.isStoreScreenshot).id("manual-setup")
         }
-        if let error = model.error { Text(error).foregroundStyle(BrandPalette.danger).fixedSize(horizontal: false, vertical: true) }
         }.onDisappear { clearDiscovery(); token = "" }
     }
     private func beginDiscovery() { let id = UUID(); discoveryTaskID = id; discoveryTask = Task { await model.discoverAccounts(token: discoveryToken); if discoveryTaskID == id { discoveryTask = nil } } }
@@ -261,7 +263,7 @@ private struct AccountsPage: View {
         else { switch accountDisplayStatus(demo: model.demo && !model.isStoreScreenshot, loading: model.accountIsLoading(account.id), error: model.accountError(account.id), snapshot: model.snapshots[account.id], now: model.isStoreScreenshot ? (model.snapshots[account.id]?.checkedAt ?? Date()) : Date()) {
         case .demo: StatusPill(tr("Demo", "演示"))
         case .checking: StatusPill(tr("Checking", "检查中"))
-        case .error: StatusPill(tr("Needs attention", "需要处理"), tone: .danger)
+        case .error: StatusPill(tr("Needs attention", "需要处理"), tone: .danger).help(model.accountError(account.id) ?? "")
         case .stale: StatusPill(tr("Out of date", "需要刷新"), tone: .warning)
         case .partial: StatusPill(tr("Partial", "部分可用"), tone: .warning)
         case .available: StatusPill(tr("Available", "可用"), tone: .success)

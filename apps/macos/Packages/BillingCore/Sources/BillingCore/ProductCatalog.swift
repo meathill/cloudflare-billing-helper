@@ -11,6 +11,8 @@ public struct CatalogProduct: Decodable, Hashable {
     /// "cumulative" (summed over the cycle) or "gauge" (average level, e.g. storage).
     public let kind: String?
     public let unitPrice: Double?
+    /// Quantity per billed unit; Cloudflare rounds overage up to whole blocks.
+    public let billingBlock: Double?
 }
 /// Loads the shared billing-spec catalog. Prices in it are descriptive only; billing totals use official API costs.
 /// Allowances and prices only feed free-quota projections.
