@@ -1,7 +1,7 @@
-# Chrome Web Store Listing（v0.3.0）
+# Chrome Web Store Listing（v0.3.1）
 
 > 本文件是提交 Chrome Web Store 时可直接复制粘贴的完整文案与表单答案。
-> 图形资源见 `docs/store/` 与 `docs/screenshots/`，安装包见 `apps/extension/.output/cloudflare-billing-helperextension-0.3.0-chrome.zip`。
+> 图形资源见 `docs/store/` 与 `docs/screenshots/`，安装包见 `apps/extension/.output/cloudflare-billing-helperextension-0.3.1-chrome.zip`。
 > 本次更新的说明见第四节；Chrome Web Store 后台没有独立的 release notes 字段（商店页只显示 "Updated on <日期>" 与版本号），更新说明需贴在描述开头，文案已同步合并进第三节。
 
 ## 〇、两套多语言机制（重要）
@@ -49,6 +49,11 @@ Cloudflare Billing Helper turns the dashboard's Billable Usage page into a quota
 
 See free-tier headroom, when each product will run out, how much it will cost, and which Worker or namespace is driving the number — without creating an API token.
 
+WHAT'S NEW IN 0.3.1
+
+• More accurate cycle-end forecast in the Pro dashboard: products with a free allowance are projected from their free-quota usage instead of scaling up the charges so far.
+• Projected overage follows Cloudflare's billing in whole pricing units (for example, per started million requests or GB-s).
+
 WHAT'S NEW IN 0.3.0
 
 • A toolbar popup + a full "Pro" dashboard — the toolbar icon opens a compact panel (current cost, cycle-end forecast, top quota alerts, refresh); the "Open dashboard" button or the Pro button on the billable-usage page leads to the in-extension dashboard built with Cloudflare's own open-source design system (Kumo).
@@ -67,7 +72,7 @@ WHAT YOU GET
 All 29 billing products get a usage bar against their included quota, with remaining amounts and clear green / amber / red states.
 
 • Exhaustion alerts with projected dates
-Products that will run out this billing cycle are listed at the top with an estimated date, so you can plan a migration (for example KV → R2) before overage charges begin. Request-based products are projected from the daily average; storage products are projected from their daily storage trend.
+Products that will run out this billing cycle are listed at the top with an estimated date, so you can plan a migration (for example KV → R2) before overage charges begin. Request-based products are projected from the last 7 days of usage (the cycle average until there is enough history); storage products are projected from their daily storage trend.
 
 • Per-product cost forecasts
 Daily average, projected usage for the cycle and projected overage cost. When a product has not been billed yet, the estimate uses official list pricing and is marked with "≈".
@@ -79,7 +84,7 @@ Expand a product row to attribute usage to individual Workers, KV namespaces, D1
 Each row carries a compact daily-usage sparkline built from snapshots stored on your device, so a product that suddenly doubles or halves is visible at a glance; those days are marked with a red dot. A cost composition bar shows where the money goes.
 
 • Pro dashboard (optional)
-Accounts, budgets and quota alerts, cost summaries with fixed-subscription proration, and the same free-quota projections as the on-page panel — powered by Cloudflare's official API with a token you create, refreshed on a schedule even when no Cloudflare tab is open.
+Accounts, budgets and quota alerts, cost summaries with fixed-subscription proration, the same free-quota projections as the on-page panel, and a cycle-end forecast that accounts for free allowances and Cloudflare's whole-unit pricing — powered by Cloudflare's official API with a token you create, refreshed on a schedule even when no Cloudflare tab is open.
 
 HOW IT WORKS
 
@@ -129,7 +134,7 @@ Source: https://github.com/meathill/cloudflare-billing-helper
 29 个计费产品逐一显示免费额度使用进度条、剩余量，以及绿 / 黄 / 红三色状态。
 
 • 耗尽预警与预计日期
-会在本账期内耗尽的产品置顶显示，并给出预计耗尽日期，方便你在开始超额扣费前安排迁移（例如 KV → R2）。请求类产品按日均线性外推，存储类产品按每日存储趋势回归。
+会在本账期内耗尽的产品置顶显示，并给出预计耗尽日期，方便你在开始超额扣费前安排迁移（例如 KV → R2）。请求类产品按近 7 天用量外推（历史不足时按账期日均），存储类产品按每日存储趋势回归。
 
 • 逐产品费用预估
 显示日均用量、本周期预计用量与预计超额费用。尚未产生费用的产品使用官方目录价估算，并标注「≈」。
@@ -141,7 +146,12 @@ Source: https://github.com/meathill/cloudflare-billing-helper
 每行内嵌一条每日用量迷你折线（基于扩展每天自存的本机快照），哪个产品突然翻倍或腰斩一眼就能看到，这些天会标上红点；费用构成条形图则显示钱花在了哪里。
 
 • 高级版面板（可选）
-账户管理、预算与额度预警、含固定订阅分摊的多币种费用汇总，以及与页内面板一致的免费额度投影——全部由你创建的 API 令牌通过 Cloudflare 官方 API 驱动，即使没有打开任何 Cloudflare 标签页也会按计划自动刷新。
+账户管理、预算与额度预警、含固定订阅分摊的多币种费用汇总，与页内面板一致的免费额度投影，以及扣除免费额度、按 Cloudflare 整计价单位计算的账期结束预计——全部由你创建的 API 令牌通过 Cloudflare 官方 API 驱动，即使没有打开任何 Cloudflare 标签页也会按计划自动刷新。
+
+0.3.1 新增内容
+
+• 高级版面板的账期结束预计更准确：有免费额度的产品按免费额度投影估算，不再把已产生费用按天数直线放大。
+• 预计超额费用按 Cloudflare 的整计价单位取整（例如每起始百万次请求或百万 GB-s）。
 
 0.3.0 新增内容
 
@@ -183,6 +193,24 @@ Source: https://github.com/meathill/cloudflare-billing-helper
 > **Chrome Web Store 后台没有独立的 release notes 输入框**：商店页只显示 "Updated on <日期>" 与版本号。
 > 因此更新说明的落地位置是**详细描述的开头**（下方文案已合并进第三节描述），本节保留一份可独立复制粘贴的版本，
 > 以后每次发新版，在这里追加一段并把同样的内容补到描述开头即可。
+
+### v0.3.1 更新说明（English）
+
+```
+WHAT'S NEW IN 0.3.1
+
+• More accurate cycle-end forecast in the Pro dashboard: products with a free allowance are projected from their free-quota usage instead of scaling up the charges so far.
+• Projected overage follows Cloudflare's billing in whole pricing units (for example, per started million requests or GB-s).
+```
+
+### v0.3.1 更新说明（中文（简体））
+
+```
+0.3.1 更新内容
+
+• 高级版面板的账期结束预计更准确：有免费额度的产品按免费额度投影估算，不再把已产生费用按天数直线放大。
+• 预计超额费用按 Cloudflare 的整计价单位取整（例如每起始百万次请求或百万 GB-s）。
+```
 
 ### v0.3.0 更新说明（English）
 
@@ -256,6 +284,7 @@ Counters reset at every new billing period, and the trend line is computed insid
 
 | 版本 | 说明 |
 | --- | --- |
+| 0.3.1 | 修正高级版面板账期结束预计：有免费额度的产品按额度投影估算，超额按整计价单位取整 |
 | 0.3.0 | 「高级版」内部页（React + Kumo）：API 令牌多账户、官方 API 结构化取数、免费额度投影、预算/额度预警通知、后台定时刷新（alarms）、工具栏 badge |
 | 0.2.0 | 首次公开发布：免费额度追踪、耗尽预警、逐产品预估、按应用拆分、行内每日用量趋势线 |
 
@@ -334,7 +363,7 @@ No. All code is bundled in the extension package; nothing is loaded or evaluated
 
 ## 七、提交步骤
 
-1. Chrome Web Store Developer Dashboard → 选择现有条目 → 上传 `apps/extension/.output/cloudflare-billing-helperextension-0.3.0-chrome.zip`；
+1. Chrome Web Store Developer Dashboard → 选择现有条目 → 上传 `apps/extension/.output/cloudflare-billing-helperextension-0.3.1-chrome.zip`；
 2. Store listing（English）：粘贴上文英文名称 / 简介 / 详细描述，**描述开头先贴第四节英文更新说明**；
 3. Store listing → **Add language → 中文（简体）**：粘贴中文名称 / 简介 / 详细描述（描述开头贴第四节中文更新说明；截图与图片可与默认语言共用）；
 4. 上传图标、3 张截图（每语言对应版本）与宣传图；填写 Website / Support / Privacy policy URL；

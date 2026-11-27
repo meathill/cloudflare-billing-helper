@@ -1,11 +1,11 @@
-# Microsoft Edge Add-ons Listing（v0.3.0）
+# Microsoft Edge Add-ons Listing（v0.3.1）
 
-> v0.2.0 已于 2026-11-06 提交审核（见文末提交记录）；本文件已更新为 **v0.3.0** 的下一轮提交文案。
+> v0.2.0 已于 2026-11-06 提交审核（见文末提交记录）；本文件已更新为 **v0.3.1** 的下一轮提交文案。
 
 > 本文件是提交 Microsoft Edge Add-ons（Partner Center）时可直接复制粘贴的完整文案与表单答案。
 > 表单结构与字段规格依据官方文档 [Publish a Microsoft Edge extension](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension)（2026-05 更新版）。
 > 文案主体复用 `docs/store-listing.md`（Chrome Web Store 版）；图形资源见 `docs/store/` 与 `docs/screenshots/`。
-> 安装包：`apps/extension/.output/cloudflare-billing-helperextension-0.3.0-chrome.zip`（Edge 为 Chromium 内核，Chrome MV3 zip 直接可用，无需单独构建）。
+> 安装包：`apps/extension/.output/cloudflare-billing-helperextension-0.3.1-chrome.zip`（Edge 为 Chromium 内核，Chrome MV3 zip 直接可用，无需单独构建）。
 
 ## 〇、流程总览（对应 Partner Center 左侧导航）
 
@@ -111,6 +111,11 @@ Cloudflare Billing Helper turns the dashboard's Billable Usage page into a quota
 
 See free-tier headroom, when each product will run out, how much it will cost, and which Worker or namespace is driving the number — without creating an API token.
 
+WHAT'S NEW IN 0.3.1
+
+• More accurate cycle-end forecast in the Pro dashboard: products with a free allowance are projected from their free-quota usage instead of scaling up the charges so far.
+• Projected overage follows Cloudflare's billing in whole pricing units (for example, per started million requests or GB-s).
+
 WHAT'S NEW IN 0.3.0
 
 • A toolbar popup + a full "Pro" dashboard — the toolbar icon opens a compact panel (current cost, cycle-end forecast, top quota alerts, refresh); the "Open dashboard" button or the Pro button on the billable-usage page leads to the in-extension dashboard built with Cloudflare's own open-source design system (Kumo).
@@ -129,7 +134,7 @@ WHAT YOU GET
 All 29 billing products get a usage bar against their included quota, with remaining amounts and clear green / amber / red states.
 
 • Exhaustion alerts with projected dates
-Products that will run out this billing cycle are listed at the top with an estimated date, so you can plan a migration (for example KV → R2) before overage charges begin. Request-based products are projected from the daily average; storage products are projected from their daily storage trend.
+Products that will run out this billing cycle are listed at the top with an estimated date, so you can plan a migration (for example KV → R2) before overage charges begin. Request-based products are projected from the last 7 days of usage (the cycle average until there is enough history); storage products are projected from their daily storage trend.
 
 • Per-product cost forecasts
 Daily average, projected usage for the cycle and projected overage cost. When a product has not been billed yet, the estimate uses official list pricing and is marked with "≈".
@@ -141,7 +146,7 @@ Expand a product row to attribute usage to individual Workers, KV namespaces, D1
 Each row carries a compact daily-usage sparkline built from snapshots stored on your device, so a product that suddenly doubles or halves is visible at a glance; those days are marked with a red dot. A cost composition bar shows where the money goes.
 
 • Pro dashboard (optional)
-Accounts, budgets and quota alerts, cost summaries with fixed-subscription proration, and the same free-quota projections as the on-page panel — powered by Cloudflare's official API with a token you create, refreshed on a schedule even when no Cloudflare tab is open.
+Accounts, budgets and quota alerts, cost summaries with fixed-subscription proration, the same free-quota projections as the on-page panel, and a cycle-end forecast that accounts for free allowances and Cloudflare's whole-unit pricing — powered by Cloudflare's official API with a token you create, refreshed on a schedule even when no Cloudflare tab is open.
 
 HOW IT WORKS
 
@@ -192,6 +197,11 @@ cloudflare, billing, quota, workers, free tier, usage tracker, cost forecast
 
 在页面上直接看到：每个产品还剩多少免费额度、什么时候会耗尽、本周期预计花多少钱，以及花费到底来自哪个 Worker / namespace——无需创建 API Token。
 
+0.3.1 新增内容
+
+• 高级版面板的账期结束预计更准确：有免费额度的产品按免费额度投影估算，不再把已产生费用按天数直线放大。
+• 预计超额费用按 Cloudflare 的整计价单位取整（例如每起始百万次请求或百万 GB-s）。
+
 0.3.0 新增内容
 
 • 工具栏弹窗 + 完整「高级版」面板——点工具栏图标弹出紧凑面板（当前费用、账期结束预计、前 3 条额度预警、一键刷新）；「打开完整面板」按钮或账单页面板上的「高级版」按钮，进入用 Cloudflare 官方开源设计系统（Kumo）构建的扩展内页面。
@@ -210,7 +220,7 @@ cloudflare, billing, quota, workers, free tier, usage tracker, cost forecast
 29 个计费产品逐一显示免费额度使用进度条、剩余量，以及绿 / 黄 / 红三色状态。
 
 • 耗尽预警与预计日期
-会在本账期内耗尽的产品置顶显示，并给出预计耗尽日期，方便你在开始超额扣费前安排迁移（例如 KV → R2）。请求类产品按日均线性外推，存储类产品按每日存储趋势回归。
+会在本账期内耗尽的产品置顶显示，并给出预计耗尽日期，方便你在开始超额扣费前安排迁移（例如 KV → R2）。请求类产品按近 7 天用量外推（历史不足时按账期日均），存储类产品按每日存储趋势回归。
 
 • 逐产品费用预估
 显示日均用量、本周期预计用量与预计超额费用。尚未产生费用的产品使用官方目录价估算，并标注「≈」。
@@ -222,7 +232,7 @@ cloudflare, billing, quota, workers, free tier, usage tracker, cost forecast
 每行内嵌一条每日用量迷你折线（基于扩展每天自存的本机快照），哪个产品突然翻倍或腰斩一眼就能看到，这些天会标上红点；费用构成条形图则显示钱花在了哪里。
 
 • 高级版面板（可选）
-账户管理、预算与额度预警、含固定订阅分摊的多币种费用汇总，以及与页内面板一致的免费额度投影——全部由你创建的 API 令牌通过 Cloudflare 官方 API 驱动，即使没有打开任何 Cloudflare 标签页也会按计划自动刷新。
+账户管理、预算与额度预警、含固定订阅分摊的多币种费用汇总，与页内面板一致的免费额度投影，以及扣除免费额度、按 Cloudflare 整计价单位计算的账期结束预计——全部由你创建的 API 令牌通过 Cloudflare 官方 API 驱动，即使没有打开任何 Cloudflare 标签页也会按计划自动刷新。
 
 工作原理
 
@@ -288,7 +298,7 @@ To test: open https://dash.cloudflare.com/<your-account>/billing and sign in wit
 
 | 日期 | 事项 | 结果 |
 | --- | --- | --- |
-| 待提交 | 提交 v0.3.0（新增高级版内部页、alarms / notifications / api.cloudflare.com 权限，见上方 justification）| 待填 |
+| 待提交 | 提交 v0.3.1（新增高级版内部页、alarms / notifications / api.cloudflare.com 权限，见上方 justification）| 待填 |
 | 2026-11-06 | 提交 v0.2.0 至 Edge Add-ons 审核 | 待填：Submission ID / 状态 |
 | 2026-11-06 | 提交 v0.2.0 至 Edge Add-ons 审核 | 待填：Submission ID / 状态 |
 

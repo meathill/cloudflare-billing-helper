@@ -12,7 +12,7 @@ Listing metadata for the macOS app. Version 1.0.0 (3) and its optional Coffee Ti
 
 Keep an eye on Cloudflare account billing from your Mac. Billing Helper for Cloudflare® brings costs, billing periods and estimates into a native menu bar app.
 
-• See current fixed subscription costs and usage charges, alongside an estimated end-of-cycle total.
+• See current fixed subscription costs and usage charges, alongside an estimated end-of-cycle total that accounts for free allowances and Cloudflare's whole-unit pricing.
 • See each product's cost share and cumulative cost line for the current cycle.
 • Switch between accounts and billing cycles, check when data was last retrieved, and review the reason when billing information is incomplete.
 • Track free-quota usage for each product, with the projected run-out date and overage based on recent daily usage.
@@ -34,7 +34,7 @@ Cloudflare® is a trademark and/or registered trademark of Cloudflare, Inc. in t
 
 在 Mac 上随时了解 Cloudflare® 账户账单。Billing Helper for Cloudflare® 将费用、账期和估算带到原生菜单栏应用中。
 
-• 查看当前固定订阅费用、已产生的按量费用，以及账期结束时的预计总费用。
+• 查看当前固定订阅费用、已产生的按量费用，以及账期结束时的预计总费用；预计值会扣除免费额度，并按 Cloudflare 的整计价单位计算。
 • 查看各产品的费用占比和本账期累计费用走势。
 • 切换账户和账期，查看上次检查时间，并在账单数据不完整时了解原因。
 • 查看各产品的免费额度用量，按近期每日用量预估用完日期和超额费用。
@@ -45,6 +45,20 @@ Cloudflare® is a trademark and/or registered trademark of Cloudflare, Inc. in t
 估算不等于账单，且不含税费和抵扣。数据可用性和更新时间取决于 Cloudflare 及令牌权限。按量计费数据适用于符合条件的按量付费账户，不支持 Enterprise 合同账户。
 
 Cloudflare® 是 Cloudflare, Inc. 在美国及其他国家和地区的商标和/或注册商标。Billing Helper for Cloudflare® 是独立应用，与 Cloudflare 无关联，也未获其赞助或背书。
+
+## What's New in 1.1.1
+
+**English:**
+
+• More accurate end-of-cycle estimate: products with a free allowance are now projected from their free-quota usage, instead of scaling up the charges so far, so a charge that has only just started no longer inflates the total.
+• Projected overage now follows Cloudflare's billing in whole pricing units (for example, per started million requests or GB-s).
+• Refresh errors now say what went wrong, such as the HTTP status Cloudflare returned or rate limiting.
+
+**简体中文：**
+
+• 账期结束预计总费用更准确：有免费额度的产品改按免费额度投影估算，不再把刚开始产生的费用按天数直线放大。
+• 预计超额费用按 Cloudflare 的整计价单位取整（例如每起始百万次请求或百万 GB-s）。
+• 刷新失败时提示更具体，例如 Cloudflare 返回的 HTTP 状态码或限流。
 
 ## What's New in 1.1.0
 

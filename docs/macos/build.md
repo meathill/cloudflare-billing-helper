@@ -50,31 +50,31 @@ These images are rendered from native views with sample data. The visual directi
 官网渠道使用 `DIRECT_DISTRIBUTION` 编译条件，关于页链接到 BMC，不包含 StoreKit 打赏实现。默认 Xcode 构建仍使用 StoreKit，已提交的 App Store 1.0.0（3）不受影响。不要从 App Store 归档重新签名生成官网包。
 
 ```bash
-# 构建通用归档，默认构建号为 6，启用 Hardened Runtime
+# 构建通用归档，默认构建号为 7，启用 Hardened Runtime
 pnpm archive:macos:direct
 # 使用 Xcode 账号与 Developer ID 云端签名，上传 Apple 公证
 xcodebuild -exportArchive \
-  -archivePath "$PWD/apps/macos/build/direct-6/CloudflareBillingHelper.xcarchive" \
+  -archivePath "$PWD/apps/macos/build/direct-7/CloudflareBillingHelper.xcarchive" \
   -exportOptionsPlist "$PWD/apps/macos/ExportOptions-Direct.plist" \
-  -exportPath "$PWD/apps/macos/build/direct-6/upload" \
+  -exportPath "$PWD/apps/macos/build/direct-7/upload" \
   -allowProvisioningUpdates
 # 公证处理完成后，导出已附加票据的应用
 xcodebuild -exportNotarizedApp \
-  -archivePath "$PWD/apps/macos/build/direct-6/CloudflareBillingHelper.xcarchive" \
-  -exportPath "$PWD/apps/macos/build/direct-6/notarized"
+  -archivePath "$PWD/apps/macos/build/direct-7/CloudflareBillingHelper.xcarchive" \
+  -exportPath "$PWD/apps/macos/build/direct-7/notarized"
 # 校验签名、票据与 Gatekeeper，再生成含 Applications 快捷方式的 DMG
 pnpm package:macos:direct
 ```
 
 如需新构建，使用 `CFBH_DIRECT_BUILD` 设置新构建号，归档和打包命令使用同一个值。脚本拒绝覆盖既有归档或 DMG，且拒绝打包未完成 Developer ID 签名、公证的应用。DMG 内的应用已签名、公证；DMG 容器本身不单独签名。
 
-当前官网版本为 1.1.0（6），文件位于 `apps/macos/build/direct-6/releases/`，发布到 R2 `blog`：
+当前官网版本为 1.1.1（7），文件位于 `apps/macos/build/direct-7/releases/`，发布到 R2 `blog`：
 
-- Mac：`downloads/cloudflare-billing-helper/macos/1.1.0-6/billing-helper-for-cloudflare-1.1.0-6-universal.dmg`（SHA-256 `57a6f4936fa0a922db5d87ff6aa2099e4bd64aa41459cc0e9ba0f96e8de5baec`）；1.0.0（5）的旧文件保留在 `macos/1.0.0-5/`
+- Mac：`downloads/cloudflare-billing-helper/macos/1.1.1-7/billing-helper-for-cloudflare-1.1.1-7-universal.dmg`（SHA-256 `05ed1fa0ded7b00b36471e6845714789be95dc655084355db2f922c34a01327f`）；1.1.0（6）、1.0.0（5）的旧文件保留在 `macos/1.1.0-6/`、`macos/1.0.0-5/`
 - 扩展：`downloads/cloudflare-billing-helper/extension/0.2.0/cloudflare-billing-helper-0.2.0-chrome.zip`
 - 两个文件均附带同路径 `.sha256`，公开域名为 `https://i.meathill.com`。
 
-R2 使用版本化对象与 `public, max-age=31536000, immutable`，不覆盖旧文件。更新官网 `src/lib/billing-helper-release.ts` 前，必须先验证新文件可下载、回读哈希与本地一致；网站位于相邻的 `blog-2026` 仓库。
+R2 使用版本化对象与 `public, max-age=31536000, immutable`，不覆盖旧文件。上传前不要用 GET 探测新 URL：zone 缓存规则对 404 边缘缓存 5 分钟，需用 HEAD 或 `wrangler r2 object get` 检查；误缓存时用 `cf cache purge` 清理。更新官网 `src/lib/billing-helper-release.ts` 前，必须先验证新文件可下载、回读哈希与本地一致；网站位于相邻的 `blog-2026` 仓库。
 
 渠道回归：
 

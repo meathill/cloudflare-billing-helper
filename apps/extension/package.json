@@ -2,7 +2,7 @@
   "name": "@cloudflare-billing-helper/extension",
   "description": "Cloudflare 可计费使用量页增强：免费额度追踪、耗尽预警、用量预估、按应用拆分，以及 API 令牌多账户「高级版」面板",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "scripts": {
     "dev": "wxt",
